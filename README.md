@@ -1,16 +1,16 @@
 # IELTS word bank
 
-A free, single-page study tool for IELTS Writing and Speaking vocabulary. It runs entirely in the browser, with no build step and no server.
+A free, single-page study tool for IELTS Writing, Speaking and Listening vocabulary. It runs entirely in the browser, with no build step and no server.
 
 **Live site:** https://seenpeh.github.io/ielts-word-bank/
 
 ## What's inside
 
-- **Flashcards**: spaced-repetition review (daily review and free practice) of about 270 words and phrases, with English and Persian meanings, example sentences and usage notes.
-  - Task 1 charts, Task 2 essays, linking words and Listening vocabulary
+- **Flashcards**: spaced-repetition review and free practice for Academic Task 1 (including charts, maps and processes), General Training Task 1 letters, Task 2 essays, Speaking, Listening and linkers. Cards include English and Persian meanings, examples and usage notes. Selected free-practice cards ask you to say or write your own answer before revealing an example.
   - Keyboard control: tap Space to flip, hold Space for "Got it", double-tap Space for "Again"
-- **Paraphrasing**: read a meaning in Persian, then reveal many English rephrases grouped by grammar pattern.
-- **Words**: the full list by category, or by use (groups of words and phrases you can swap for each other, with example rewrites).
+- **Listening practice**: open the Listening deck in Daily review. Hear a short passage using your browser's English text-to-speech, check your answer, and open the transcript to review it.
+- **Paraphrasing**: read a meaning in Persian, then reveal English rephrases grouped by grammar pattern.
+- **Words**: search or combine exam, topic and use filters in By category. Open By use for related expressions, example rewrites and notes on differences in meaning.
 
 Progress is saved in your browser's local storage, so it stays on the device you use.
 
