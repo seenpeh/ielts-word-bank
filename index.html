@@ -843,7 +843,19 @@
     ["gt", "Inviting and replying", "thank you for getting back to me", "", "thank someone for replying", "ممنون که جوابم را دادید", "[[Thank you for getting back to me]] about my booking.", "Friendly and neutral. Thank you for your reply is slightly more formal."],
 
     ["listen", "Listening vocabulary", "on your left", "", "to the left of where you are moving or facing", "سمت چپ شما", "Go through the entrance and the ticket office is [[on your left]].", "Directions usually use on your left or on your right.", "Transport"],
-    ["listen", "Listening vocabulary", "reschedule", "", "arrange an event for a different time", "وقت یا زمان را عوض کردن", "We need to [[reschedule]] your appointment for Thursday.", "Listen for the new time after for, and for corrections such as actually or instead."]
+    ["listen", "Listening vocabulary", "reschedule", "", "arrange an event for a different time", "وقت یا زمان را عوض کردن", "We need to [[reschedule]] your appointment for Thursday.", "Listen for the new time after for, and for corrections such as actually or instead."],
+
+    ["t1", "Small changes", "rise slightly", "", "increase by a small amount", "کمی افزایش یافتن", "The share of households renting [[rose slightly]] from 20% to 21%.", "Slightly describes size. This is a rise of one percentage point, or 5% relative to the starting value.", "Housing", "The share of households renting went from 20% to 21%. Describe the change and give both figures."],
+    ["t1", "Small changes", "fall slightly", "", "decrease by a small amount", "کمی کاهش یافتن", "Average journey time [[fell slightly]] from 42 to 41 minutes.", "Use fall slightly or decrease slightly. In a noun phrase, use a slight fall in + the measure.", "Transport"],
+    ["t1", "Small changes", "a slight increase in", "", "a small rise in a value", "افزایش جزئی در", "There was [[a slight increase in]] enrolment from 800 to 810 students.", "Use an increase in + the measure, an increase of + the amount of change.", "Education"],
+    ["t1", "Small changes", "a slight decline in", "", "a small fall in a value", "کاهش جزئی در", "There was [[a slight decline in]] average journey time from 42 to 41 minutes.", "Decline is a noun here. Average journey time declined slightly uses the verb instead.", "Transport"],
+    ["t1", "Small changes", "edge up", "", "rise by a small amount", "اندکی بالا رفتن", "The employment rate [[edged up]] from 72% to 73%.", "Edge up already suggests a small increase. Give the figures to show its size.", "Work"],
+    ["t1", "Small changes", "edge down", "", "fall by a small amount", "اندکی پایین آمدن", "Average journey time [[edged down]] from 42 to 41 minutes.", "Edge down already suggests a small decrease.", "Transport"],
+    ["t1", "Small changes", "a marginal increase in", "", "a very small rise in a value", "افزایش بسیار جزئی در", "There was [[a marginal increase in]] the recycling rate from 50% to 50.2%.", "Marginally is the adverb: the recycling rate increased marginally.", "Environment"],
+    ["t1", "Small changes", "dip slightly", "", "fall by a small amount, often briefly", "اندکی افت کردن، اغلب برای مدتی کوتاه", "Sales [[dipped slightly]] in February before recovering in March.", "Dip suits a brief fall, especially when the figure recovers. Fall slightly is more neutral."],
+    ["t1", "Small changes", "fluctuate slightly", "", "move up and down several times within a narrow range", "نوسان اندک داشتن", "Monthly passenger numbers [[fluctuated slightly]] between 9,900 and 10,100.", "Use for repeated rises and falls. Give the range with between X and Y.", "Transport", "Across five months, passenger totals were 10,000, 10,100, 9,900, 10,100 and 10,000. Describe the overall movement and give the range."],
+    ["t1", "Small changes", "remain virtually unchanged", "", "stay almost the same despite any small movements", "تقریباً بدون تغییر ماندن", "Average rent [[remained virtually unchanged]] at around £800 per month.", "Virtually means almost here. Use remained unchanged when the figure actually stayed the same.", "Housing"],
+    ["t1", "Small changes", "a negligible change", "", "a change too small to matter in context", "تغییر قابل چشم‌پوشی", "In an index set to 100 at baseline, the shift to 100.01 was [[a negligible change]].", "Negligible judges the importance of the change, so use it only when the scale or context supports that judgement."]
   ];
 
   var TOPICS = ["Transport", "Education", "Work", "Housing", "Environment", "Technology", "Health"];
@@ -871,6 +883,14 @@
         { base: "Car ownership was [[strikingly]] higher in the suburbs.", alts: ["Car ownership was [[significantly]] higher in the suburbs.", "Car ownership was [[considerably]] higher in the suburbs.", "Car ownership was [[noticeably]] higher in the suburbs."] }
       ],
       watch: "Switch between verb + adverb (rose significantly) and adjective + noun (a significant rise) to vary your sentences. Use strikingly with adjectives such as higher or different, not with verbs like rose." },
+    { id: "smallchange", title: "Describing a small change", use: "Academic Task 1: charts and tables",
+      members: [["rise / fall slightly", "a small movement in one direction"], ["a slight increase / decline in", "a noun phrase followed by the measure"], ["edge up / down", "rise / fall by a small amount"], ["a marginal increase in", "a very small increase"], ["dip slightly", "a small fall, often brief"], ["fluctuate slightly", "move up and down within a narrow range"], ["remain virtually unchanged", "stay at almost the same level"], ["a negligible change", "a change too small to matter in context"]],
+      swaps: [
+        { base: "The rental share [[rose slightly]] from 20% to 21%.", alts: ["The rental share [[edged up]] from 20% to 21%.", "There was [[a slight increase in]] the rental share from 20% to 21%."] },
+        { base: "Average journey time [[fell slightly]] from 42 to 41 minutes.", alts: ["Average journey time [[edged down]] from 42 to 41 minutes.", "There was [[a slight decline in]] average journey time from 42 to 41 minutes."] },
+        { base: "Monthly passenger numbers [[fluctuated slightly]] between 9,900 and 10,100.", alts: ["Monthly passenger numbers [[moved up and down within a narrow range]] of 9,900 to 10,100."] }
+      ],
+      watch: "Slightly tells you how much changed. Gradually tells you how it changed over time. Fluctuated slightly emphasises repeated movement, while remained virtually unchanged emphasises overall stability. Choose slight relative to the scale of the data. From 20% to 21% is a rise of one percentage point." },
     { id: "steady", title: "Describing how a figure changes", use: "Task 1: line graphs",
       members: [["steadily", "grew steadily / a steady increase"], ["gradually", "rose gradually / a gradual rise"], ["continuously", "increased continuously / a continuous increase"]],
       swaps: [
@@ -882,9 +902,9 @@
       members: [["a marked difference", "big and obvious"], ["a clear disparity", "big, often unfair"], ["a wide gap", "big"], ["a slight difference", "small"], ["a marginal difference", "small"], ["a negligible difference", "too small to matter"]],
       swaps: [
         { base: "There was [[a marked difference]] between urban and rural incomes.", alts: ["There was [[a clear disparity]] between urban and rural incomes.", "The [[gap]] between urban and rural incomes was [[wide]].", "Urban and rural incomes [[differed markedly]]."] },
-        { base: "There was only [[a marginal difference]] between the two countries.", alts: ["There was only [[a negligible difference]] between the two countries.", "There was only [[a slight difference]] between the two countries.", "The two countries [[differed only slightly]]."] }
+        { base: "There was only [[a marginal difference]] between the two countries.", alts: ["There was only [[a slight difference]] between the two countries.", "The two countries [[differed only slightly]]."] }
       ],
-      watch: "Pick the strength first: marked, wide and clear are big; slight, marginal and negligible are small. Disparity suggests something unfair, so it suits incomes or opportunities." },
+      watch: "Use slight or marginal for a small difference. Negligible means the difference is too small to matter in context. A clear difference is easy to see and can be small. Disparity often suggests inequality." },
     { id: "future", title: "Talking about the future", use: "Task 1 charts with future data, and Task 2",
       members: [["is projected to", "+ base verb"], ["is predicted to", "+ base verb"], ["is expected to", "+ base verb"], ["is forecast to", "+ base verb"], ["is anticipated to", "+ base verb"], ["is estimated to", "+ base verb, best with amounts"], ["will likely", "+ base verb"]],
       swaps: [
@@ -1329,6 +1349,16 @@
       { f: "Work as the subject", items: ["My job [[keeps me very busy]], so I rarely have time to myself.", "Work [[takes up most of my time]]."] },
       { f: "So … that", items: ["I’m [[so busy]] with work [[that]] I hardly have any free time."] },
       { f: "Idioms", items: ["I’m [[snowed under with]] work, so free time is rare.", "I’ve [[got a lot on my plate]] at work, so I have very little free time."] }
+    ] },
+    { id: "c35", cat: "t1", topic: "Describing a small rise", fa: "سهم خانوارهای اجاره‌نشین اندکی افزایش یافت و از ۲۰ درصد به ۲۱ درصد رسید.", groups: [
+      { f: "Verb + adverb", items: ["The share of households renting [[rose slightly]] from 20% to 21%.", "The proportion of households renting [[increased slightly]] from 20% to 21%."] },
+      { f: "Noun phrase", items: ["There was [[a slight increase in]] the share of households renting from 20% to 21%."] },
+      { f: "Edge up", items: ["The share of households renting [[edged up]] from 20% to 21%."] }
+    ] },
+    { id: "c36", cat: "t1", topic: "Describing small fluctuations", fa: "تعداد ماهانهٔ مسافران بین ۹٬۹۰۰ و ۱۰٬۱۰۰ نفر نوسان اندکی داشت.", groups: [
+      { f: "Verb + adverb", items: ["Monthly passenger numbers [[fluctuated slightly]] between 9,900 and 10,100."] },
+      { f: "Noun phrase", items: ["There were [[small fluctuations in]] monthly passenger numbers, which ranged from 9,900 to 10,100."] },
+      { f: "Up and down", items: ["Monthly passenger numbers [[moved up and down within a narrow range]] of 9,900 to 10,100."] }
     ] }
   ];
 
