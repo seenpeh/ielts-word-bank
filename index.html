@@ -855,7 +855,21 @@
     ["t1", "Small changes", "dip slightly", "", "fall by a small amount, often briefly", "اندکی افت کردن، اغلب برای مدتی کوتاه", "Sales [[dipped slightly]] in February before recovering in March.", "Dip suits a brief fall, especially when the figure recovers. Fall slightly is more neutral."],
     ["t1", "Small changes", "fluctuate slightly", "", "move up and down several times within a narrow range", "نوسان اندک داشتن", "Monthly passenger numbers [[fluctuated slightly]] between 9,900 and 10,100.", "Use for repeated rises and falls. Give the range with between X and Y.", "Transport", "Across five months, passenger totals were 10,000, 10,100, 9,900, 10,100 and 10,000. Describe the overall movement and give the range."],
     ["t1", "Small changes", "remain virtually unchanged", "", "stay almost the same despite any small movements", "تقریباً بدون تغییر ماندن", "Average rent [[remained virtually unchanged]] at around £800 per month.", "Virtually means almost here. Use remained unchanged when the figure actually stayed the same.", "Housing"],
-    ["t1", "Small changes", "a negligible change", "", "a change too small to matter in context", "تغییر قابل چشم‌پوشی", "In an index set to 100 at baseline, the shift to 100.01 was [[a negligible change]].", "Negligible judges the importance of the change, so use it only when the scale or context supports that judgement."]
+    ["t1", "Small changes", "a negligible change", "", "a change too small to matter in context", "تغییر قابل چشم‌پوشی", "In an index set to 100 at baseline, the shift to 100.01 was [[a negligible change]].", "Negligible judges the importance of the change, so use it only when the scale or context supports that judgement."],
+
+    ["t1", "Fluctuations and ranges", "fluctuate widely", "", "rise and fall repeatedly across a wide range", "نوسان زیاد داشتن", "Monthly sales [[fluctuated widely]] between 200 and 800 units.", "Widely describes the size of the range. Fluctuated sharply emphasises abrupt movements.", "", "Monthly sales were 200, 750, 300, 800 and 250 units. Describe the pattern and give the range."],
+    ["t1", "Fluctuations and ranges", "fluctuate around", "", "rise and fall on either side of a typical level", "حول یک مقدار نوسان داشتن", "Daily passenger numbers [[fluctuated around]] 10,000.", "Use around for a typical level and between X and Y for the lower and upper values.", "Transport"],
+    ["t1", "Fluctuations and ranges", "range from … to …", "", "have values between a stated minimum and maximum", "از یک مقدار تا مقداری دیگر متغیر بودن", "Monthly rents [[ranged from]] £700 [[to]] £1,200 across the five cities.", "A range gives the extremes. It can describe differences across categories as well as values over time.", "Housing"],
+    ["t1", "Fluctuations and ranges", "show an upward trend despite fluctuations", "", "rise overall while moving up and down along the way", "با وجود نوسان، روندی صعودی داشتن", "Sales [[showed an upward trend despite fluctuations]], rising from 100 to 200 units over the year.", "Use an upward or a downward trend to describe the overall direction. The intervening movements can go both ways.", "", "Sales were 100, 160, 130, 190, 170 and 200 units. Describe the overall trend and mention the intervening changes."],
+    ["t1", "Fluctuations and ranges", "show no clear overall trend", "", "have no obvious upward or downward direction over the period", "روند کلی مشخصی نداشتن", "Monthly sales fluctuated but [[showed no clear overall trend]].", "Judge the direction using the full period. Similar starting and ending values alone do not establish this pattern."],
+    ["t1", "Fluctuations and ranges", "follow a seasonal pattern", "", "show a similar pattern at the same times of year", "از الگویی فصلی پیروی کردن", "Visitor numbers [[followed a seasonal pattern]], peaking each summer.", "Use seasonal when the pattern recurs at similar times of year. A single peak alone does not show recurrence."],
+
+    ["t1", "Turning points and stability", "hit a low of", "", "reach the lowest value during the period you describe", "به کمترین مقدارِ … رسیدن", "Passenger numbers [[hit a low of]] 8,000 in February.", "Use of before the value and in before the month or year. Compare peaked at for the highest point.", "Transport"],
+    ["t1", "Turning points and stability", "spike to", "", "rise suddenly and sharply to a stated level", "ناگهان تا مقدار مشخصی جهش کردن", "Electricity demand [[spiked to]] 500 megawatts before returning to 350.", "Useful for a sudden, often short-lived jump. Peak at identifies the highest point without specifying how quickly it was reached."],
+    ["t1", "Turning points and stability", "recover to", "", "rise again after a fall, reaching a stated level", "پس از افت، دوباره تا مقدار مشخصی بالا رفتن", "After falling to 200 units in February, sales [[recovered to]] 350 in March.", "Use recover from for the setback and recover to for the new level. Rebound suggests a stronger or faster recovery."],
+    ["t1", "Turning points and stability", "level off at", "", "stop rising or falling and settle near a stated value", "پس از افزایش یا کاهش، در مقداری تقریباً ثابت ماندن", "After climbing for three years, enrolment [[levelled off at]] around 800 students.", "Level off highlights the transition to stability. Remain stable describes the stable period itself. Plateau is a similar verb.", "Education", "Enrolment rose from 600 to around 800, then stayed near 800 for three years. Describe both stages."],
+    ["t1", "Turning points and stability", "reverse its upward trend", "", "start falling after a period of growth", "روند صعودی را معکوس کردن", "The recycling rate [[reversed its upward trend]] after 2020, falling from 60% to 52% over the next three years.", "Use reverse its downward trend when a sustained decline turns into a rise. For a brief drop, use dip.", "Environment"],
+    ["t1", "Turning points and stability", "rise before falling back", "", "go up and then come down towards an earlier level", "بالا رفتن و سپس به سمت سطح قبلی پایین آمدن", "Demand [[rose]] from 300 to 450 megawatts [[before falling back]] to 310.", "Before takes the -ing form here. Use fall back to give the later level, even if the figure does not return all the way."]
   ];
 
   var TOPICS = ["Transport", "Education", "Work", "Housing", "Environment", "Technology", "Health"];
@@ -891,6 +905,20 @@
         { base: "Monthly passenger numbers [[fluctuated slightly]] between 9,900 and 10,100.", alts: ["Monthly passenger numbers [[moved up and down within a narrow range]] of 9,900 to 10,100."] }
       ],
       watch: "Slightly tells you how much changed. Gradually tells you how it changed over time. Fluctuated slightly emphasises repeated movement, while remained virtually unchanged emphasises overall stability. Choose slight relative to the scale of the data. From 20% to 21% is a rise of one percentage point." },
+    { id: "fluctuations", title: "Describing fluctuations and ranges", use: "Academic Task 1: line graphs and tables",
+      members: [["fluctuate between X and Y", "repeated rises and falls within a range"], ["fluctuate around X", "movement around a typical level"], ["fluctuate slightly / widely", "a narrow / wide range"], ["range from X to Y", "the lowest and highest values"], ["show an upward / downward trend despite fluctuations", "a clear overall direction with ups and downs"], ["show no clear overall trend", "no obvious overall direction"], ["follow a seasonal pattern", "a pattern that recurs at similar times of year"]],
+      swaps: [
+        { base: "Monthly sales [[fluctuated widely]] between 200 and 800 units.", alts: ["There were [[wide fluctuations in]] monthly sales, which ranged from 200 to 800 units."] },
+        { base: "Sales [[showed an upward trend despite fluctuations]], rising from 100 to 200 units.", alts: ["Sales [[rose overall from 100 to 200 units]], despite some ups and downs."] }
+      ],
+      watch: "Use range from X to Y to give the extremes. Use fluctuate when the figures repeatedly rise and fall over time. In the overview, state the overall direction if there is one." },
+    { id: "turningpoints", title: "Describing turning points and stability", use: "Academic Task 1: line graphs",
+      members: [["peak at / hit a low of", "the highest / lowest point"], ["spike to", "a sudden sharp rise"], ["dip / recover to", "a brief fall / a rise after a fall"], ["level off at / plateau at", "become stable after a change"], ["remain stable at", "stay near the same level"], ["reverse its upward trend", "start to fall after a sustained rise"], ["rise before falling back", "describe an increase followed by a return towards an earlier level"]],
+      swaps: [
+        { base: "Enrolment rose before [[levelling off]] at around 800 students.", alts: ["Enrolment rose and then [[plateaued]] at around 800 students."] },
+        { base: "Sales fell to 200 units and then [[recovered to]] 350.", alts: ["After [[falling to]] 200 units, sales [[climbed back to]] 350."] }
+      ],
+      watch: "Use level off at the point where a rise or fall gives way to stability. Use remain stable for the period that is already flat." },
     { id: "steady", title: "Describing how a figure changes", use: "Task 1: line graphs",
       members: [["steadily", "grew steadily / a steady increase"], ["gradually", "rose gradually / a gradual rise"], ["continuously", "increased continuously / a continuous increase"]],
       swaps: [
@@ -1359,6 +1387,16 @@
       { f: "Verb + adverb", items: ["Monthly passenger numbers [[fluctuated slightly]] between 9,900 and 10,100."] },
       { f: "Noun phrase", items: ["There were [[small fluctuations in]] monthly passenger numbers, which ranged from 9,900 to 10,100."] },
       { f: "Up and down", items: ["Monthly passenger numbers [[moved up and down within a narrow range]] of 9,900 to 10,100."] }
+    ] },
+    { id: "c37", cat: "t1", topic: "An overall rise with fluctuations", fa: "فروش با وجود نوسان، در مجموع از ۱۰۰ به ۲۰۰ واحد رسید.", groups: [
+      { f: "Despite + noun", items: ["[[Despite fluctuations]], sales rose overall from 100 to 200 units."] },
+      { f: "Although + clause", items: ["[[Although sales fluctuated]], they rose overall from 100 to 200 units."] },
+      { f: "Trend + figures", items: ["Sales [[showed an overall upward trend]], rising from 100 to 200 units despite fluctuations."] }
+    ] },
+    { id: "c38", cat: "t1", topic: "Levelling off after a rise", fa: "تعداد ثبت‌نام‌ها افزایش یافت و سپس در حدود ۸۰۰ نفر ثابت ماند.", groups: [
+      { f: "Before + -ing", items: ["Enrolment rose [[before levelling off]] at around 800 students."] },
+      { f: "Then + verb", items: ["Enrolment rose and [[then plateaued]] at around 800 students."] },
+      { f: "After + -ing", items: ["[[After rising]], enrolment settled at around 800 students."] }
     ] }
   ];
 
