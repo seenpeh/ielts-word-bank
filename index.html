@@ -249,6 +249,7 @@
   .search:focus { outline: none; border-color: var(--good-ring); box-shadow: 0 0 0 4px var(--accent-soft), inset 0 1px 0 var(--glass-hi); }
   .word-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
   .word-filters label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: .85rem; }
+  .word-filters .removed-filter { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 32px; }
   .word-filters select, .dictation select { width: 100%; margin: 0; padding: 9px; }
   .dictation { margin: 14px 0; }
   .dictation .search { margin: 0; }
@@ -450,6 +451,7 @@
       <label>Exam section <select class="search glass" id="wordDeck"></select></label>
       <label>Topic <select class="search glass" id="wordTopic"></select></label>
       <label>Use / category <select class="search glass" id="wordGroup"></select></label>
+      <label class="removed-filter"><input id="removedOnly" type="checkbox"> Show only removed cards</label>
     </div>
     <div id="listBody"></div>
   </section>
@@ -480,7 +482,9 @@
     { id: "speak", name: "Speaking" },
     { id: "gt", name: "General Task 1" },
     { id: "link", name: "Linkers" },
-    { id: "listen", name: "Listening" }
+    { id: "listen", name: "Listening" },
+    { id: "grammar", name: "Writing grammar" },
+    { id: "uncountable", name: "Uncountable nouns" }
   ];
   var LENSES = [
     { id: "cat", name: "By category" },
@@ -497,7 +501,6 @@
     ["t1", "Share and proportion", "be concentrated in", "", "to be gathered mainly in one place or group", "در یک مکان یا گروه متمرکز بودن، انباشته بودن", "Most of the population is [[concentrated in]] urban areas.", "Use it with a place or a group of people."],
 
     ["t1", "Notable change", "substantially", "", "by a large amount", "به‌طور قابل‌توجه", "Sales rose [[substantially]] between 2010 and 2015.", ""],
-    ["t1", "Notable change", "strikingly", "", "in a way that is very easy to notice", "به‌طرز چشمگیر", "Car ownership was [[strikingly]] higher in the suburbs.", "Best with adjectives: strikingly higher, strikingly different."],
     ["t1", "Notable change", "significantly", "", "by an important, noticeable amount", "به‌طور معناداری، به‌طور قابل‌توجه", "Unemployment fell [[significantly]] after 2012.", "Spelling: significantly."],
     ["t1", "Notable change", "considerably", "", "by a large amount", "به‌میزان زیادی، به‌طور قابل‌ملاحظه", "Prices varied [[considerably]] from region to region.", ""],
     ["t1", "Notable change", "noticeably", "", "in a way that can be clearly seen", "به‌طور محسوس", "The figure dipped [[noticeably]] in March.", ""],
@@ -516,7 +519,6 @@
     ["t1", "Future predictions", "is predicted to", "", "is said to be what will happen", "پیش‌بینی می‌شود", "Demand [[is predicted to]] double within ten years.", ""],
     ["t1", "Future predictions", "is expected to", "", "is thought likely to happen", "انتظار می‌رود", "Enrolment [[is expected to]] fall after 2025.", ""],
     ["t1", "Future predictions", "is forecast to", "", "is officially predicted, often using statistics", "پیش‌بینی می‌شود (معمولاً بر پایه‌ی آمار)", "Growth [[is forecast to]] slow to 2% next year.", "Forecast stays the same in the passive: is forecast."],
-    ["t1", "Future predictions", "is anticipated to", "", "is expected, and people are preparing for it", "انتظار می‌رود", "Demand for housing [[is anticipated to]] rise sharply.", ""],
     ["t1", "Future predictions", "is estimated to", "", "is roughly calculated to be", "تخمین زده می‌شود", "The market [[is estimated to]] be worth $5 billion by 2030.", ""],
     ["t1", "Future predictions", "will likely", "", "will probably", "احتمالاً", "Car ownership [[will likely]] continue to rise.", "Use: will likely + base verb."],
 
@@ -524,8 +526,6 @@
     ["t1", "Overtaking", "surpass", "", "to be or become greater than a figure, standard or achievement", "پیشی گرفتن، فراتر رفتن از", "In 2020, solar power output [[surpassed]] power output from coal.", ""],
     ["t1", "Overtaking", "exceed", "", "to be greater than a number or limit", "بیشتر بودن از، فراتر رفتن", "Exports [[exceeded]] imports throughout the period.", "No preposition: exceed something."],
     ["t1", "Overtaking", "outpace", "", "to grow faster than something else", "سریع‌تر رشد کردن از", "Growth in India [[outpaced]] that of Japan.", ""],
-    ["t1", "Overtaking", "eclipse", "", "to become so much bigger that the other thing seems small", "تحت‌الشعاع قرار دادن", "Online shopping eventually [[eclipsed]] in-store sales.", ""],
-    ["t1", "Overtaking", "take the lead", "", "to become the highest or first", "پیشتاز شدن، صدرنشین شدن", "In 2015, Brazil [[took the lead]] as the top exporter.", "Past tense: took the lead."],
     ["t1", "Introducing a chart", "illustrates", "", "shows information clearly, usually in a graph, chart or diagram", "نشان می‌دهد، به تصویر می‌کشد (برای نمودار)", "The line graph [[illustrates]] changes in car ownership between 2000 and 2020.", "Natural for graphs, charts, maps and processes. Use it instead of shows."],
     ["t1", "Introducing a chart", "depicts", "", "shows something in a picture, map or diagram", "نشان می‌دهد، ترسیم می‌کند", "The two maps [[depict]] the town centre before and after redevelopment.", "Best for maps, diagrams and processes."],
     ["t1", "Introducing a chart", "provides information about", "", "gives facts and figures on a topic", "اطلاعاتی درباره‌ی … ارائه می‌دهد", "The table [[provides information about]] household spending in five countries.", "A good choice for tables."],
@@ -554,20 +554,17 @@
     ["t1", "Age groups", "in their twenties", "", "aged between 20 and 29", "افراد بیست‌ساله (۲۰ تا ۲۹ سال)", "People [[in their twenties]] spent the most time online.", "Twenties means 20–29, not 20–30. For an exact range use an age bracket."],
     ["t1", "Age groups", "the 20–30 age bracket", "", "the group of people aged 20 to 30", "گروه سنی ۲۰ تا ۳۰", "[[The 20–30 age bracket]] had the highest unemployment rate.", "Also: age group, age band."],
     ["t1", "Age groups", "young adults", "", "people in their late teens and twenties, roughly", "جوانان", "[[Young adults]] made up the largest group of voters.", "Less exact than a number range. Use it when the range roughly fits."],
-    ["t1", "Age groups", "senior citizens", "", "polite way to say older people, usually over 65", "سالمندان", "[[Senior citizens]] accounted for 20% of the audience.", ""],
     ["t1", "Age groups", "the elderly", "", "old people as a group", "سالمندان", "[[The elderly]] spent more on healthcare than any other group.", "Always with the: the elderly (not “elderlies”)."],
     ["t1", "Age groups", "those aged 65 and above", "", "people who are 65 or older", "افراد ۶۵ سال و بالاتر", "[[Those aged 65 and above]] represented 15% of the population.", "Also: people over 65, those aged 65 or over."],
 
     ["t1", "Money and income", "spending on", "", "money spent on something", "هزینه‌ی … برای، خرج کردن برای", "[[Spending on]] education rose by 10%.", ""],
     ["t1", "Money and income", "expenditure on", "", "the amount of money spent on something (formal)", "هزینه‌ی … (رسمی)", "[[Expenditure on]] food rose slightly between 2005 and 2010.", "Always followed by on."],
-    ["t1", "Money and income", "outlay on", "", "money spent on something, often a business cost", "مخارج، هزینه‌ی … برای", "[[Outlay on]] new equipment rose sharply in 2010.", "Usually followed by on. It suits business costs."],
     ["t1", "Money and income", "earnings", "", "money that a person or company gets from work or business", "درآمد (از کار یا کسب‌وکار)", "Average [[earnings]] rose in all regions.", ""],
     ["t1", "Money and income", "wages", "", "regular pay for work", "دستمزد", "Average [[wages]] in the service sector fell in 2012.", "Pay for workers, so it isn’t a general word for income."],
     ["t1", "Money and income", "revenue", "", "money that a company or government receives", "درآمد (شرکت یا دولت)", "Government [[revenue]] from tax fell in 2009.", "Use it for organisations, not for individual people."],
 
     ["t1", "Transport and networks", "commenced operations", "", "started working or running (formal for opened)", "شروع به کار کرد", "The Paris metro [[commenced operations]] in 1900.", "Formal. Use it as another way to say opened."],
     ["t1", "Transport and networks", "launch date", "", "the date when something began", "تاریخ شروع به کار", "The table gives the [[launch date]] of each metro system.", ""],
-    ["t1", "Transport and networks", "year of establishment", "", "the year when something was set up", "سال تأسیس", "The table lists the [[year of establishment]] of each railway.", ""],
     ["t1", "Transport and networks", "route length", "", "the total length of a transport line", "طول مسیر", "[[Route length]] varied from 10 km to 400 km.", ""],
     ["t1", "Transport and networks", "total distance", "", "the sum of all the distances", "مسافت کل", "The [[total distance]] covered by the network was 400 km.", ""],
     ["t1", "Transport and networks", "network size", "", "the total size of a system of routes", "اندازه‌ی شبکه", "[[Network size]] was greatest in Tokyo.", ""],
@@ -589,7 +586,6 @@
     ["link", "Adding a point", "In addition,", "", "to add another point", "همچنین، به‌علاوه", "[[In addition]], most students own a laptop.", ""],
     ["link", "Adding a point", "Additionally,", "", "to add another point", "همچنین، علاوه بر آن", "[[Additionally]], the city plans to build two new parks.", ""],
     ["link", "Adding a point", "Another important point is", "", "to introduce a further key idea", "نکته‌ی مهم دیگر این است که…", "[[Another important point is]] that public transport reduces traffic.", ""],
-    ["link", "Adding a point", "as well as this", "", "to add something extra", "علاوه بر این", "Gyms improve fitness. [[As well as this]], they help people meet friends.", ""],
     ["link", "Adding a point", "also", "", "in addition", "نیز، همچنین", "The tour is cheap, and it [[also]] includes lunch.", "Put also before the main verb, but after be: “It is also…”."],
 
     ["link", "Showing results", "As a result,", "", "to show the effect of something", "در نتیجه", "Fuel prices rose. [[As a result]], fewer people drove to work.", ""],
@@ -609,9 +605,6 @@
     ["link", "Concluding paragraph", "In summary,", "", "to summarise the main points briefly", "به طور خلاصه", "[[In summary]], technology has changed how we work and learn.", ""],
     ["link", "Concluding paragraph", "Overall,", "", "considering everything; also the opener for a Task 1 overview", "در کل، به طور کلی", "[[Overall]], sales rose steadily, while costs remained stable.", "Use Overall for the Task 1 overview, not In conclusion."],
     ["link", "Concluding paragraph", "On balance,", "", "after weighing both sides", "با سنجیدن همه‌ی جوانب", "[[On balance]], I believe the benefits are greater than the risks.", "Ideal for advantages-and-disadvantages and discussion essays."],
-    ["link", "Concluding paragraph", "All things considered,", "", "after thinking about every point", "با در نظر گرفتن همه‌ی موارد", "[[All things considered]], children benefit from learning a second language.", ""],
-    ["link", "Concluding paragraph", "Taking everything into account,", "", "after considering all the points above", "با در نظر گرفتن همه‌چیز", "[[Taking everything into account]], stricter laws are necessary.", ""],
-    ["link", "Concluding paragraph", "All in all,", "", "considering everything (less formal)", "روی هم رفته", "[[All in all]], it was a great experience.", "Good for Speaking. In essays, In conclusion or On balance sound better."],
 
     ["link", "Contrast and concession", "however", "", "to introduce a contrasting idea", "با این حال، اما", "Cars are convenient. [[However]], they cause serious pollution.", "Use a comma after however at the start of a sentence."],
     ["link", "Contrast and concession", "although", "", "even though; links two contrasting ideas in one sentence", "اگرچه، هرچند", "[[Although]] cars are convenient, they cause serious pollution.", "Do not use although and but in the same sentence."],
@@ -622,7 +615,6 @@
 
     ["t2", "Opinion essays", "I firmly believe that", "", "a strong way to state your opinion", "من کاملاً معتقدم که", "[[I firmly believe that]] governments should invest more in public transport.", "Follow it with a full sentence. Use it once in the introduction and once in different words in the conclusion."],
     ["t2", "Opinion essays", "I would argue that", "", "to put forward your opinion and support it with reasons", "من استدلال می‌کنم که", "[[I would argue that]] online learning is as effective as classroom teaching.", "Sounds more academic than I think."],
-    ["t2", "Opinion essays", "I am of the opinion that", "", "a formal way to give your opinion", "من بر این عقیده‌ام که", "[[I am of the opinion that]] university education should be free.", ""],
     ["t2", "Opinion essays", "From my perspective,", "", "in my view (starts a sentence)", "از دید من، از نظر من", "[[From my perspective]], the benefits of tourism outweigh its costs.", "Also: In my view, In my opinion."],
     ["t2", "Opinion essays", "I am inclined to believe that", "", "a careful, softer way to give an opinion", "تمایل دارم باور کنم که", "[[I am inclined to believe that]] experience matters more than qualifications.", "Use it when you see merit in both sides but lean to one."],
     ["t2", "Opinion essays", "I completely disagree with the view that", "", "a strong way to reject an opinion", "من کاملاً با این دیدگاه که … مخالفم", "[[I completely disagree with the view that]] money is the key to happiness.", "Followed by a full sentence. Also: I strongly oppose the idea that."],
@@ -641,13 +633,9 @@
 
     ["t2", "Advantages and disadvantages", "One major advantage of … is that", "", "to introduce your first benefit", "یک مزیت بزرگ … این است که", "[[One major advantage of]] remote work [[is that]] employees save time on commuting.", "After is that, write a full sentence."],
     ["t2", "Advantages and disadvantages", "A key benefit of … is", "", "to introduce an important benefit", "یک فایده‌ی کلیدی … این است که", "[[A key benefit of]] online learning [[is]] flexibility.", "After is, a noun phrase is fine."],
-    ["t2", "Advantages and disadvantages", "On the plus side,", "", "to introduce a positive point", "از جنبه‌ی مثبت", "[[On the plus side]], online shopping saves time.", "Slightly less formal. It is fine in essays."],
     ["t2", "Advantages and disadvantages", "brings numerous benefits", "", "has many good results", "مزایای متعددی به همراه دارد", "Cycling to work [[brings numerous benefits]], including better health and lower costs.", "Verb form: bring/brings, brought."],
     ["t2", "Advantages and disadvantages", "One serious drawback is that", "", "to introduce a negative point", "یک اشکال جدی این است که", "[[One serious drawback is that]] many remote workers feel isolated.", "Also: A major disadvantage is that."],
-    ["t2", "Advantages and disadvantages", "On the downside,", "", "to introduce a negative point", "از جنبه‌ی منفی", "[[On the downside]], city life can be expensive and stressful.", ""],
-    ["t2", "Advantages and disadvantages", "comes at a price", "", "has a negative side or a cost", "بی‌هزینه نیست، هزینه‌ای دارد", "Economic growth [[comes at a price]]: pollution and traffic.", "Verb agrees with the subject: comes / come."],
     ["t2", "Advantages and disadvantages", "outweigh", "", "to be greater or more important than something", "سنگین‌تر بودن، بیشتر بودن از", "I believe the benefits of tourism [[outweigh]] its drawbacks.", "The stronger side is the subject: the advantages outweigh the disadvantages."],
-    ["t2", "Advantages and disadvantages", "a double-edged sword", "", "something with both good and bad effects", "شمشیر دولبه", "Social media is [[a double-edged sword]]: it connects people but can harm mental health.", "Use an idiom like this once at most."],
 
     ["t2", "Problems and solutions", "One of the main causes of this problem is", "", "to introduce a cause", "یکی از علل اصلی این مشکل …", "[[One of the main causes of this problem is]] the rapid growth of cities.", "Followed by a noun phrase."],
     ["t2", "Problems and solutions", "This problem stems from", "", "this problem comes from; its cause is", "این مشکل ناشی می‌شود از", "[[This problem stems from]] a lack of affordable housing.", "Stems from + noun."],
@@ -664,7 +652,6 @@
     ["t2", "Two-part questions", "The most likely explanation is that", "", "to give the cause you think is most probable", "محتمل‌ترین توضیح این است که", "[[The most likely explanation is that]] young people cannot afford to buy a home.", "Followed by a full sentence."],
     ["t2", "Two-part questions", "When it comes to", "", "as for; used to start your answer to a new question", "وقتی صحبت از … می‌شود", "[[When it comes to]] the second question, I believe governments have a role to play.", "Followed by a noun or an -ing form."],
     ["t2", "Two-part questions", "As for", "", "regarding; used to move to the second question", "اما درباره‌ی", "[[As for]] possible solutions, governments could invest in public transport.", "Followed by a noun phrase."],
-    ["t2", "Two-part questions", "To answer the second question,", "", "to start the answer to the second question", "در پاسخ به سؤال دوم", "[[To answer the second question]], I believe schools should teach financial skills.", "Gives each question its own paragraph and keeps your essay clear."],
 
     ["t2", "Positive or negative development", "I regard this as a positive development", "", "to say that a change is good", "من این را تحولی مثبت می‌دانم", "[[I regard this as a positive development]] because it gives people more choice.", "Also: a welcome development."],
     ["t2", "Positive or negative development", "This is a worrying trend", "", "to say that a change is bad", "این روند نگران‌کننده است", "[[This is a worrying trend]] because young people spend less time outdoors.", "Also: a negative development, a disturbing trend."],
@@ -678,11 +665,9 @@
     ["t2", "Introductions", "In recent years,", "", "to introduce a recent change", "در سال‌های اخیر", "[[In recent years]], online shopping has become increasingly popular.", "Use it with the present perfect: has become."],
     ["t2", "Introductions", "There is a growing debate over whether", "", "to introduce a controversial topic", "بحث فزاینده‌ای درباره‌ی این هست که آیا", "[[There is a growing debate over whether]] university education should be free.", ""],
     ["t2", "Introductions", "The question of whether", "", "to introduce a topic as a debate", "این پرسش که آیا", "[[The question of whether]] zoos should exist is highly controversial.", ""],
-    ["t2", "Introductions", "This essay will discuss", "", "to say what your essay will do", "این مقاله … را بررسی می‌کند", "[[This essay will discuss]] both views before explaining why I support the first.", "Use it near the end of your introduction."],
     ["t2", "Introductions", "I will argue that", "", "to state your thesis", "استدلال خواهم کرد که", "[[I will argue that]] the advantages clearly outweigh the disadvantages.", "Put your thesis in the last sentence of the introduction."],
 
     ["t2", "Body paragraphs", "To begin with,", "", "to start your first point", "برای شروع، نخست", "[[To begin with]], remote work saves time and money.", "Also: Firstly."],
-    ["t2", "Body paragraphs", "First and foremost,", "", "most importantly, as your first point", "پیش از هر چیز", "[[First and foremost]], exercise improves mental health.", ""],
     ["t2", "Body paragraphs", "Another point worth considering is that", "", "to add a further important point", "نکته‌ی قابل‌توجه دیگر این است که", "[[Another point worth considering is that]] public transport reduces traffic.", "Followed by a full sentence."],
     ["t2", "Body paragraphs", "For instance,", "", "to introduce an example", "برای مثال", "Many cities have cut pollution. [[For instance]], London introduced a charge for polluting vehicles.", "Put a comma after it. For example works the same way."],
     ["t2", "Body paragraphs", "To illustrate this,", "", "to introduce an example that explains your point", "برای روشن شدن موضوع", "[[To illustrate this]], consider the case of Singapore.", ""],
@@ -701,7 +686,6 @@
     ["t2", "Hedging and generalising", "a growing number of", "", "more and more", "تعداد رو‌به‌رشدی از", "[[A growing number of]] employers allow flexible hours.", "Followed by a plural noun and a plural verb."],
 
     ["t2", "Conclusions by essay type", "Both views have merit, but", "", "to conclude a discussion essay and give your opinion", "هر دو دیدگاه ارزش دارند، اما", "In conclusion, [[both views have merit, but]] I personally favour the second.", "For discussion essays."],
-    ["t2", "Conclusions by essay type", "I reaffirm my belief that", "", "to repeat your opinion in the conclusion", "دوباره تأکید می‌کنم که", "To conclude, [[I reaffirm my belief that]] free education benefits everyone.", "For opinion essays. Say it in different words from the introduction."],
     ["t2", "Conclusions by essay type", "the advantages far outweigh the disadvantages", "", "to conclude an advantages and disadvantages essay", "مزایا بسیار بیشتر از معایب است", "To sum up, [[the advantages far outweigh the disadvantages]].", "Use it for the advantages and disadvantages essay type."],
     ["t2", "Conclusions by essay type", "The best way forward is", "", "to suggest what should happen next", "بهترین راه پیش رو این است که", "[[The best way forward is]] to combine stricter laws with public education.", "For problem and solution essays."],
     ["t2", "Conclusions by essay type", "It is high time that", "", "it is now urgent that", "زمان آن رسیده است که", "[[It is high time that]] governments took urgent action.", "Followed by the past simple: It is high time they took action."],
@@ -752,7 +736,6 @@
     ["t2", "Reasons and justification", "owing to", "", "because of", "به دلیل", "[[Owing to]] heavy traffic, many people take the train.", "Followed by a noun phrase."],
     ["t2", "Reasons and justification", "thanks to", "", "because of (a good reason)", "به لطف، به واسطه‌ی", "[[Thanks to]] the internet, people can study from home.", "Use it for positive reasons only."],
     ["t2", "Reasons and justification", "on account of", "", "because of (formal)", "به سبب", "Many flights were cancelled [[on account of]] bad weather.", "Followed by a noun phrase."],
-    ["t2", "Reasons and justification", "for the simple reason that", "", "to give a clear, obvious reason", "به این دلیل ساده که", "Many people avoid the gym [[for the simple reason that]] it is too expensive.", "Followed by a full sentence."],
     ["t2", "Reasons and justification", "a compelling reason", "", "a strong reason that makes people agree", "دلیل قانع‌کننده", "There is [[a compelling reason]] to invest in renewable energy.", "Also: a strong reason, a convincing argument."],
     ["t2", "Reasons and justification", "justify", "", "to show that something is reasonable or right", "توجیه کردن", "Nothing can [[justify]] the destruction of rainforests.", "Noun: justification. Followed by an object or an -ing form."],
     ["t2", "Reasons and justification", "the rationale behind", "", "the reasoning behind a decision (formal)", "منطق پشت، دلیل پشت", "[[The rationale behind]] this policy is to reduce traffic.", "Formal."],
@@ -770,14 +753,12 @@
     ["t2", "Criteria and standards", "a key criterion for", "", "an important standard used to decide something", "یک معیار کلیدی برای", "[[A key criterion for]] choosing a university is its reputation.", "Singular: a criterion. Followed by for or of."],
     ["t2", "Criteria and standards", "standard", "", "a level of quality that is expected", "استاندارد، سطح مورد انتظار", "Schools must meet strict safety [[standards]].", "Go with meet, set, raise or fall below."],
     ["t2", "Criteria and standards", "benchmark", "", "a point of comparison used to judge other things", "معیار مقایسه، شاخص مرجع", "Finland’s results are a [[benchmark]] for other education systems.", "A benchmark is something you compare others with."],
-    ["t2", "Criteria and standards", "yardstick", "", "a standard used to judge how good something is", "معیار سنجش", "Exam results are often used as a [[yardstick]] of a school’s quality.", "Usually a yardstick of or for something."],
     ["t2", "Criteria and standards", "indicator", "", "a sign that shows the level or condition of something", "شاخص", "Life expectancy is a key [[indicator]] of a country’s well-being.", "An indicator of something."],
     ["t2", "Criteria and standards", "measure", "", "a way of judging or a standard; also, to find the size of something", "معیار، سنجه؛ سنجیدن", "GDP is not the only [[measure]] of a nation’s success.", "A noun: a measure of. A verb: measure something."],
     ["t2", "Criteria and standards", "gauge", "", "to judge or estimate something carefully", "سنجیدن، ارزیابی کردن", "Surveys help companies [[gauge]] customer satisfaction.", "Verb. Also: assess, evaluate."],
     ["t2", "Criteria and standards", "be judged by", "", "to be evaluated according to something", "با … سنجیده شدن", "A country’s success should not be [[judged by]] its wealth alone.", "Also: be measured by, be assessed by."],
     ["t2", "Criteria and standards", "meet the requirements", "", "to have everything that is needed", "شرایط لازم را داشتن", "Applicants must [[meet the requirements]] to qualify.", "Also: meet the criteria, meet the standards."],
     ["t2", "Criteria and standards", "fall short of", "", "to be lower or worse than what is expected", "کمتر از حد انتظار بودن، به معیار نرسیدن", "Many schools [[fall short of]] national standards.", "Followed by a noun phrase."],
-    ["t2", "Criteria and standards", "raise the bar", "", "to make the expected level higher", "سطح انتظار را بالا بردن", "New technology has [[raised the bar]] for customer service.", "An idiom. Use it once at most."],
 
     ["t2", "Evaluating and comparing", "in terms of", "", "regarding a particular aspect", "از نظر، از لحاظ", "Cities are attractive [[in terms of]] job opportunities.", "Followed by a noun phrase."],
     ["t2", "Evaluating and comparing", "with regard to", "", "concerning; about", "در مورد، با توجه به", "[[With regard to]] costs, online courses are cheaper.", "Also: regarding, as regards."],
@@ -832,6 +813,18 @@
     ["t1", "Maps and plans", "be replaced by", "", "give way to a different feature", "جای خود را به چیز دیگری دادن", "The tennis courts [[were replaced by]] a playground.", "Put the old feature first in the passive. The new feature follows by."],
     ["t1", "Processes", "be transferred to", "", "be moved to another place or stage", "به محل یا مرحله‌ای دیگر منتقل شدن", "The mixture [[is transferred to]] a cooling tank.", "Use the present passive for a process without a named actor.", "", "A diagram shows a mixture moving to a cooling tank. Describe this step in the passive."],
     ["t1", "Processes", "be fed into", "", "be put into a machine as part of a process", "وارد دستگاه شدن", "The plastic flakes [[are fed into]] a heating chamber.", "Pattern: material + is or are fed into + machine."],
+    ["t1", "Processes", "the process begins with", "", "introduces the first stage of a process", "فرایند با … آغاز می‌شود", "[[The process begins with]] the collection of used bottles.", "Use with a noun phrase or an -ing form, such as collecting bottles."],
+    ["t1", "Processes", "first", "", "at the beginning of a sequence", "ابتدا، در مرحلهٔ اول", "[[First]], the used bottles are sorted by colour.", "You can also place first after the first verb in a passive phrase: The bottles are first sorted by colour."],
+    ["t1", "Processes", "next", "", "at the step immediately following the one just described", "در مرحلهٔ بعد", "[[Next]], the sorted bottles are crushed into small pieces.", "Use next to introduce the following stage. You can also write at the next stage."],
+    ["t1", "Processes", "then", "", "at the next step in a sequence", "سپس، بعد از آن", "The crushed glass is [[then]] washed.", "In a passive sentence, then often goes between be and the past participle: is then washed."],
+    ["t1", "Processes", "afterward / afterwards", "", "after the event or stage just mentioned", "پس از آن، بعد از آن", "The glass is washed. [[Afterward]], it is dried.", "Afterwards is more common in British English. Both forms can start a new sentence on their own."],
+    ["t1", "Processes", "subsequently", "", "at a later stage in the sequence", "متعاقباً، سپس", "The dried glass is [[subsequently]] melted in a furnace.", "A formal option for describing a later step. It does not specify how much time passes."],
+    ["t1", "Processes", "once", "", "when a stage has been completed or a condition has been met", "وقتی که …، پس از اینکه …", "[[Once]] the glass has melted, it is poured into moulds.", "In this sense, once introduces a clause with a subject and verb, such as once the glass has melted.", "", "The glass must melt before it is poured into moulds. Link the two steps using once."],
+    ["t1", "Processes", "after", "", "introduces an event or stage that happens earlier", "پس از …، بعد از اینکه …", "[[After]] the bottles have cooled, they are inspected.", "Use after with a clause, a noun phrase or an -ing form: after they cool, after cooling, or after the cooling stage."],
+    ["t1", "Processes", "before", "", "introduces an event or stage that happens later", "پیش از …، قبل از اینکه …", "The bottles are inspected [[before]] they are packed.", "Use before with a clause, a noun phrase or an -ing form: before they are packed, before packaging, or before being packed."],
+    ["t1", "Processes", "be followed by", "", "have another stage come next", "پس از …، … انجام می‌شود", "Inspection [[is followed by]] packaging.", "Put the earlier stage first and name the next stage after by."],
+    ["t1", "Processes", "meanwhile", "", "during the same period as another activity", "در همین حین، هم‌زمان", "The bottles cool in a separate chamber. [[Meanwhile]], the boxes are prepared.", "Use meanwhile when two activities overlap in time."],
+    ["t1", "Processes", "finally", "", "at the last step of a sequence", "در نهایت، در آخرین مرحله", "[[Finally]], the boxed bottles are loaded onto lorries.", "Use finally to introduce the last action shown in the diagram."],
     ["t1", "Processes", "at the final stage", "", "during the last step of a process", "در مرحلهٔ پایانی", "[[At the final stage]], the bottles are sealed and labelled.", "Use at the first, next or final stage to mark steps in a sequence."],
 
     ["gt", "Requesting and complaining", "request a refund", "", "ask for money to be returned", "درخواست بازپرداخت کردن", "I would like to [[request a refund]] for the damaged item.", "Formal or neutral. Pattern: a refund for + item or service.", "", "A purchase arrived damaged. Write one polite sentence asking the shop for your money back."],
@@ -869,7 +862,67 @@
     ["t1", "Turning points and stability", "recover to", "", "rise again after a fall, reaching a stated level", "پس از افت، دوباره تا مقدار مشخصی بالا رفتن", "After falling to 200 units in February, sales [[recovered to]] 350 in March.", "Use recover from for the setback and recover to for the new level. Rebound suggests a stronger or faster recovery."],
     ["t1", "Turning points and stability", "level off at", "", "stop rising or falling and settle near a stated value", "پس از افزایش یا کاهش، در مقداری تقریباً ثابت ماندن", "After climbing for three years, enrolment [[levelled off at]] around 800 students.", "Level off highlights the transition to stability. Remain stable describes the stable period itself. Plateau is a similar verb.", "Education", "Enrolment rose from 600 to around 800, then stayed near 800 for three years. Describe both stages."],
     ["t1", "Turning points and stability", "reverse its upward trend", "", "start falling after a period of growth", "روند صعودی را معکوس کردن", "The recycling rate [[reversed its upward trend]] after 2020, falling from 60% to 52% over the next three years.", "Use reverse its downward trend when a sustained decline turns into a rise. For a brief drop, use dip.", "Environment"],
-    ["t1", "Turning points and stability", "rise before falling back", "", "go up and then come down towards an earlier level", "بالا رفتن و سپس به سمت سطح قبلی پایین آمدن", "Demand [[rose]] from 300 to 450 megawatts [[before falling back]] to 310.", "Before takes the -ing form here. Use fall back to give the later level, even if the figure does not return all the way."]
+    ["t1", "Turning points and stability", "rise before falling back", "", "go up and then come down towards an earlier level", "بالا رفتن و سپس به سمت سطح قبلی پایین آمدن", "Demand [[rose]] from 300 to 450 megawatts [[before falling back]] to 310.", "Before takes the -ing form here. Use fall back to give the later level, even if the figure does not return all the way."],
+
+    ["grammar", "Conditionals", "Zero conditional", "", "If + present simple, present simple. Use it for general facts and regular outcomes.", "شرطی نوع صفر؛ واقعیت یا نتیجهٔ همیشگی", "[[If water reaches 100°C at standard atmospheric pressure, it boils.]]", "If and when can both describe a regular outcome. Use a comma when the if-clause comes first.", "", "At standard atmospheric pressure, water boils at 100°C. Express this as a general rule with if."],
+    ["grammar", "Conditionals", "First conditional", "", "If + present simple, will/can/may + base verb. Use it for a real future possibility.", "شرطی نوع اول؛ احتمال واقعی در آینده", "[[If the city extends its bus network, more residents will be able to use public transport.]]", "Use the present simple after if in this pattern. May can express a less certain result.", "Transport", "The city may extend its bus network. Predict a likely benefit if it does."],
+    ["grammar", "Conditionals", "Second conditional", "", "If + past simple, would/could/might + base verb. Use it to imagine a different present or future.", "شرطی نوع دوم؛ موقعیت فرضی در حال یا آینده", "[[If public transport were cheaper, more commuters might leave their cars at home.]]", "Were works with any subject in formal hypothetical writing. The past form marks an imagined situation here.", "Transport", "Public transport is expensive. Imagine what commuters might do if fares were cheaper."],
+    ["grammar", "Conditionals", "Third conditional", "", "If + past perfect, would/could/might have + past participle. Use it to imagine a different past.", "شرطی نوع سوم؛ گذشتهٔ فرضی", "[[If the council had repaired the bridge earlier, it could have avoided last year’s closure.]]", "Put had repaired in the condition and could have avoided in the result.", "Transport", "The council repaired a bridge too late to avoid a closure. Imagine a different past outcome."],
+    ["grammar", "Conditionals", "Mixed conditional (past to present)", "", "If + past perfect, would/could/might + base verb. Connect an imagined past change to a present result.", "شرطی ترکیبی؛ شرط در گذشته و نتیجه در حال", "[[If the city had invested in buses earlier, residents would have more travel options today.]]", "Today makes the result’s timing clear. Would have means would possess in this example.", "Transport", "The city invested too little in buses in the past. Imagine how residents’ options could be different today."],
+    ["grammar", "Conditionals", "Mixed conditional (present to past)", "", "If + past simple, would/could/might have + past participle. Connect a continuing state to a different past result.", "شرطی ترکیبی؛ وضعیت پایدار در حال و نتیجه در گذشته", "[[If the town were closer to the coast, it might have attracted more visitors last summer.]]", "The town’s location is a continuing fact. Last summer places the imagined result in the past.", "", "A town is far from the coast. Imagine how a different location might have affected tourism last summer."],
+    ["grammar", "Conditionals", "Unless", "", "Unless + clause means except if. Use it for a condition that would prevent the stated result.", "مگر اینکه", "Congestion is likely to worsen [[unless the city improves public transport]].", "You can express the same condition with if the city does not improve public transport.", "Transport", "Congestion will probably worsen if public transport does not improve. Rewrite using unless."],
+    ["grammar", "Advanced sentence structures", "Inverted conditional", "", "Had + subject + past participle can replace if + subject + had + past participle.", "وارونگی در جملهٔ شرطی", "[[Had the council invested earlier]], the town could have avoided the water shortage.", "Use had at the start and omit if. This is a formal version of the third conditional.", "", "Rewrite this without if: If the council had invested earlier, the town could have avoided the water shortage."],
+    ["grammar", "Advanced sentence structures", "Concessive clause", "", "Although or even though + subject + verb introduces a fact that contrasts with the main point.", "بند امتیازی با وجود اینکه", "[[Although the policy reduced emissions]], it increased costs for small businesses.", "Use although with a clause. Use despite with a noun or an -ing form, such as despite reducing emissions.", "Environment", "A policy reduced emissions and increased costs. Acknowledge the first result with although."],
+    ["grammar", "Advanced sentence structures", "Non-defining relative clause", "", "Use commas around a who or which clause that adds extra information.", "بند موصولی توضیحی", "The library, [[which opened in 2015]], will be converted into a community centre.", "Use which for things and who for people. Use that in defining clauses only.", "", "A library opened in 2015. It will become a community centre. Combine the facts with which."],
+    ["grammar", "Advanced sentence structures", "Reduced passive relative clause", "", "Use a past participle after a noun to shorten a passive relative clause.", "بند موصولی مجهولِ کوتاه‌شده", "The materials [[collected at the first stage]] are sorted by type.", "Materials collected means materials that are collected. Keep the clause next to the noun it describes.", "", "Shorten the relative clause: The materials that are collected at the first stage are sorted by type."],
+    ["grammar", "Advanced sentence structures", "Participle clause of result", "", "A comma followed by an -ing clause can express the result of the main action.", "بند وجه وصفی برای بیان نتیجه", "The city expanded its bus network, [[reducing travel times for many commuters]].", "Use the -ing clause when the first action leads to the result. In Task 1, report causation only when the visual supports it.", "Transport", "The city expanded its bus network and this reduced travel times. Write one sentence ending with an -ing clause."],
+    ["grammar", "Advanced sentence structures", "Comparative correlative", "", "The + comparative clause, the + comparative clause shows how two changes are linked.", "ساختار مقایسه‌ایِ هرچه …، به همان اندازه …", "[[The more reliable public transport becomes, the more likely people are to use it.]]", "Use the in both halves. Leave a comma between the clauses.", "Transport", "People are more likely to use public transport when it is more reliable. Rewrite with the more …, the more …."],
+    ["grammar", "Advanced sentence structures", "Only by inversion", "", "Only by + -ing, followed by modal or auxiliary + subject + main verb.", "وارونگی پس از only by", "[[Only by improving bus services can cities reduce]] dependence on cars.", "Use it for a condition you can justify as necessary. After the opening phrase, write can cities reduce.", "Transport", "Suppose improving bus services is the only way to cut car dependence. Start with Only by."],
+    ["grammar", "Advanced sentence structures", "Passive reporting", "", "Subject + be + expected/projected + to-infinitive reports a prediction.", "ساختار گزارشیِ مجهول", "The population [[is projected to exceed]] two million by 2040.", "This pattern is useful for forecasts in Task 1. You can also write It is projected that the population will exceed two million.", "", "A report predicts more than two million residents by 2040. Start with The population is projected."],
+    ["grammar", "Advanced sentence structures", "What-cleft for emphasis", "", "What + clause + be + focus highlights the part of the sentence you want to emphasise.", "جملهٔ شکافته با what برای تأکید", "[[What matters most is]] whether people can afford the service.", "Use this pattern to focus the reader on a specific issue. Keep the material after be grammatically parallel if you list several items.", "", "Affordability matters most when evaluating a service. Start with What matters most."],
+
+    ["uncountable", "Common uncountable nouns", "advice", "", "guidance about what to do", "توصیه، راهنمایی", "Schools should offer practical [[advice]] on choosing a career.", "Use some advice, a piece of advice or several suggestions."],
+    ["uncountable", "Common uncountable nouns", "information", "", "facts or details about a subject", "اطلاعات", "Applicants need clear [[information]] about course fees.", "Use useful information, more information or two pieces of information.", "Education"],
+    ["uncountable", "Common uncountable nouns", "research", "", "systematic study of a subject", "پژوهش، تحقیق", "More [[research]] is needed on the benefits of remote work.", "Use do or conduct research. To count individual investigations, use studies."],
+    ["uncountable", "Common uncountable nouns", "evidence", "", "facts or signs that support a conclusion", "شواهد، مدارک", "There is little [[evidence]] that longer school days improve results.", "Use evidence suggests, a piece of evidence or several findings.", "Education"],
+    ["uncountable", "Common uncountable nouns", "equipment", "", "tools or items needed for an activity", "تجهیزات", "The laboratory received new [[equipment]] in 2020.", "Use equipment is, a piece of equipment or several devices."],
+    ["uncountable", "Common uncountable nouns", "furniture", "", "movable items such as desks and chairs", "اثاثیه، مبلمان", "Household spending on [[furniture]] fell after 2015.", "Use an item of furniture or name the items, such as chairs."],
+    ["uncountable", "Common uncountable nouns", "knowledge", "", "what someone knows about a subject", "دانش، آگاهی", "Practical experience can deepen students’ [[knowledge]] of science.", "Use gain knowledge or knowledge of. A good knowledge of is also a natural fixed pattern.", "Education"],
+    ["uncountable", "Common uncountable nouns", "progress", "", "movement towards a goal or a better state", "پیشرفت", "The city has made steady [[progress]] in reducing waste.", "Use make progress, little progress or significant progress.", "Environment"],
+    ["uncountable", "Common uncountable nouns", "work", "", "effort or tasks, especially those done for a job", "کار", "Some employees take on extra [[work]] to increase their income.", "Use much work or a lot of work. Use jobs, tasks, or works of art when counting those individual things.", "Work"],
+    ["uncountable", "Common uncountable nouns", "work experience", "", "practical knowledge gained through employment", "سابقهٔ کار، تجربهٔ کاری", "Graduates with relevant [[work experience]] may find jobs more quickly.", "Use gain work experience or two years of work experience. An experience is a particular event.", "Work"],
+    ["uncountable", "Common uncountable nouns", "traffic", "", "vehicles using a road or network", "ترافیک، رفت‌وآمد وسایل نقلیه", "There was less [[traffic]] in the city centre after the charge was introduced.", "Use heavy traffic, less traffic or fewer vehicles.", "Transport"],
+    ["uncountable", "Common uncountable nouns", "pollution", "", "contamination of air, water or land", "آلودگی", "Air [[pollution]] remains a concern in many cities.", "Use levels of pollution or types of pollution. Individual substances are pollutants.", "Environment"],
+    ["uncountable", "Common uncountable nouns", "homework", "", "schoolwork assigned outside class", "تکلیف درسی", "There is debate over how much [[homework]] younger pupils should receive.", "Use too much homework or fewer homework assignments.", "Education"],
+    ["uncountable", "Common uncountable nouns", "waste", "", "material that is discarded", "پسماند، زباله", "The amount of household [[waste]] fell between 2010 and 2020.", "Use less waste, the amount of waste or tonnes of waste.", "Environment"],
+    ["uncountable", "Common uncountable nouns", "housing", "", "homes viewed as a supply or a sector", "مسکن", "Demand for affordable [[housing]] rose in all three cities.", "Use more housing or a shortage of housing. Count houses, flats or homes.", "Housing"],
+    ["uncountable", "Common uncountable nouns", "funding", "", "money provided for a purpose", "بودجه، تأمین مالی", "Public [[funding]] for libraries increased by 12%.", "Use more funding or an increase in funding. Count grants or sources of funding."],
+    ["uncountable", "Common uncountable nouns", "employment", "", "the state of having paid work", "اشتغال", "[[Employment]] in manufacturing declined over the period.", "Use levels of employment or an employment rate. Count jobs or employed people.", "Work"],
+    ["uncountable", "Common uncountable nouns", "access", "", "the ability or opportunity to use something", "دسترسی", "Rural communities often have limited [[access]] to specialist healthcare.", "Use have access to, gain access to or improve access to.", "Health"],
+    ["uncountable", "Common uncountable nouns", "accommodation", "", "a place to stay or live", "محل اقامت", "Universities should provide affordable [[accommodation]] for students.", "In British English, use student accommodation or some accommodation. Count rooms or places to stay.", "Housing"],
+    ["uncountable", "Common uncountable nouns", "machinery", "", "machines viewed collectively", "ماشین‌آلات", "The raw materials are processed using specialised [[machinery]].", "Use machinery is or a piece of machinery. Count individual machines."],
+    ["uncountable", "Common uncountable nouns", "software", "", "programs used by computers", "نرم‌افزار", "Schools can use [[software]] to help students practise independently.", "Use educational software or a piece of software. Count apps or programs.", "Technology"],
+
+    ["t1", "Task 1 precision vocabulary", "respectively", "", "in the same order as the items were named", "به‌ترتیب", "France and Spain accounted for 18% and 24% of exports, [[respectively]].", "Match each figure to its subject in the same order. France is 18% and Spain is 24%."],
+    ["t1", "Task 1 precision vocabulary", "approximately", "", "close to a stated number", "تقریباً، حدودِ", "[[Approximately]] 40% of households owned two cars in 2015.", "Use with a rounded or estimated figure. Give the exact value when the distinction matters."],
+    ["t1", "Task 1 precision vocabulary", "just under / just over", "", "slightly below or above a stated number", "کمی کمتر از / کمی بیشتر از", "In 2020, [[just under]] a third of commuters travelled by train.", "Use just under 50% for a figure a little below 50%. Use just over for a figure a little above.", "Transport"],
+    ["t1", "Task 1 precision vocabulary", "roughly equivalent to", "", "about the same as", "تقریباً معادلِ", "Wind generated 21 TWh in 2020, [[roughly equivalent to]] the output from solar power at 20 TWh.", "Use equivalent to with comparable quantities, units or measures.", "Environment"],
+    ["t1", "Task 1 precision vocabulary", "the predominant mode", "", "the most common method in a group", "شیوهٔ غالب", "Driving remained [[the predominant mode]] of transport throughout the period.", "Predominant is useful for the largest category. Name the category and give the figure if it helps.", "Transport"],
+    ["t1", "Task 1 precision vocabulary", "in descending order", "", "from highest to lowest", "به‌ترتیب نزولی", "The table lists the five cities [[in descending order]] of population.", "Use in ascending order when values are arranged from lowest to highest."],
+    ["t1", "Task 1 precision vocabulary", "percentage points", "", "the units used for the difference between two percentages", "واحد درصد", "The recycling rate rose by 8 [[percentage points]], from 20% to 28%.", "The percentage-point rise is 8 points. The relative increase is 40%.", "Environment"],
+    ["t1", "Task 1 precision vocabulary", "narrow / widen", "", "become smaller or larger, especially a gap between figures", "کم شدن / بیشتر شدنِ شکاف", "The gap between the two participation rates [[narrowed]] from ten percentage points to three.", "Use the gap narrowed from X to Y or the gap widened by Z."],
+    ["t1", "Task 1 precision vocabulary", "double / halve", "", "become twice as large or become half as large", "دو برابر شدن / نصف شدن", "Exports [[doubled]] from £5 million to £10 million over the decade.", "Use double from 5 to 10 or halve from 10 to 5. Double means an increase of 100%."],
+
+    ["t2", "Task 2 precision vocabulary", "proficient in", "", "able to use a language, skill or tool well", "ماهر یا مسلط در", "Students who are [[proficient in]] a second language may have more employment opportunities.", "Use proficient in English, data analysis or using a tool. Proficiency is the noun.", "Education"],
+    ["t2", "Task 2 precision vocabulary", "allocate funding to", "", "assign money to a particular purpose", "بودجه اختصاص دادن به", "Governments should [[allocate more funding to]] teacher training.", "Use allocate money, time or resources to a programme or activity.", "Education"],
+    ["t2", "Task 2 precision vocabulary", "implement a policy", "", "put a policy into practice", "سیاستی را اجرا کردن", "Local authorities could [[implement a policy]] requiring landlords to improve insulation.", "Use implement a policy, plan or measure when discussing how it is put into effect.", "Housing"],
+    ["t2", "Task 2 precision vocabulary", "mitigate the impact of", "", "make the effects of something less severe", "کاهش دادن شدتِ تأثیرِ", "Planting trees can [[mitigate the impact of]] extreme heat in cities.", "Use mitigate risks, mitigate harm or mitigate the effects of a problem.", "Environment"],
+    ["t2", "Task 2 precision vocabulary", "a viable alternative to", "", "another option that can work in practice", "جایگزین عملی برای", "Reliable buses can be [[a viable alternative to]] private cars for short trips.", "Follow alternative to with a noun or an -ing form, such as driving.", "Transport"],
+    ["t2", "Task 2 precision vocabulary", "a disproportionate burden", "", "a share of a cost or problem that is unusually large", "بار نامتناسب", "Higher energy prices place [[a disproportionate burden]] on low-income households.", "Use place a burden on a group. Explain what the burden is and why that group is affected more.", "Housing"],
+    ["t2", "Task 2 precision vocabulary", "equitable access to", "", "fair opportunity to use a service or resource", "دسترسی عادلانه به", "Public investment can promote [[equitable access to]] healthcare in rural areas.", "Equitable focuses on fairness. Explain which barriers or differences in need the policy addresses.", "Health"],
+    ["t2", "Task 2 precision vocabulary", "prioritise", "", "give one need or activity greater importance than others", "در اولویت قرار دادن", "City planners should [[prioritise]] reliable public transport in areas with few alternatives.", "Use prioritise road safety or prioritise improving access. Prioritize is also a valid spelling.", "Transport"],
+    ["t2", "Task 2 precision vocabulary", "subsidise", "", "help pay for a service or product to lower its cost", "یارانه دادن، کمک‌هزینه پرداختن", "Governments could [[subsidise]] childcare for low-income families.", "Use subsidise a service. A subsidy is the money provided. Subsidize is also a valid spelling.", "Work"],
+    ["t2", "Task 2 precision vocabulary", "a disincentive to", "", "something that makes an action less attractive", "عامل بازدارندهٔ", "High parking charges can act as [[a disincentive to]] driving into the city centre.", "Use a disincentive to + noun or -ing form, or a disincentive for someone to do something.", "Transport"]
   ];
 
   var TOPICS = ["Transport", "Education", "Work", "Housing", "Environment", "Technology", "Health"];
@@ -891,12 +944,12 @@
       ],
       watch: "The first four put the part first. Comprise can put the whole first and list its parts. The example with comprise adds the full breakdown, so use it only when you have those figures." },
     { id: "bigchange", title: "Describing a big change", use: "Task 1: line and bar charts",
-      members: [["significantly", "rose significantly / a significant rise"], ["substantially", "fell substantially / a substantial fall"], ["considerably", "increased considerably / a considerable increase"], ["noticeably", "dipped noticeably / a noticeable dip"], ["strikingly", "strikingly higher (best with adjectives)"]],
+      members: [["significantly", "rose significantly / a significant rise"], ["substantially", "fell substantially / a substantial fall"], ["considerably", "increased considerably / a considerable increase"], ["noticeably", "dipped noticeably / a noticeable dip"]],
       swaps: [
         { base: "Sales rose [[significantly]] between 2010 and 2015.", alts: ["Sales rose [[substantially]] between 2010 and 2015.", "Sales rose [[considerably]] between 2010 and 2015.", "There was [[a significant rise]] in sales between 2010 and 2015.", "Sales saw [[a considerable increase]] between 2010 and 2015."] },
-        { base: "Car ownership was [[strikingly]] higher in the suburbs.", alts: ["Car ownership was [[significantly]] higher in the suburbs.", "Car ownership was [[considerably]] higher in the suburbs.", "Car ownership was [[noticeably]] higher in the suburbs."] }
+        { base: "Car ownership was [[significantly]] higher in the suburbs.", alts: ["Car ownership was [[considerably]] higher in the suburbs.", "Car ownership was [[noticeably]] higher in the suburbs."] }
       ],
-      watch: "Switch between verb + adverb (rose significantly) and adjective + noun (a significant rise) to vary your sentences. Use strikingly with adjectives such as higher or different, not with verbs like rose." },
+      watch: "Switch between verb + adverb (rose significantly) and adjective + noun (a significant rise) to vary your sentences." },
     { id: "smallchange", title: "Describing a small change", use: "Academic Task 1: charts and tables",
       members: [["rise / fall slightly", "a small movement in one direction"], ["a slight increase / decline in", "a noun phrase followed by the measure"], ["edge up / down", "rise / fall by a small amount"], ["a marginal increase in", "a very small increase"], ["dip slightly", "a small fall, often brief"], ["fluctuate slightly", "move up and down within a narrow range"], ["remain virtually unchanged", "stay at almost the same level"], ["a negligible change", "a change too small to matter in context"]],
       swaps: [
@@ -919,6 +972,13 @@
         { base: "Sales fell to 200 units and then [[recovered to]] 350.", alts: ["After [[falling to]] 200 units, sales [[climbed back to]] 350."] }
       ],
       watch: "Use level off at the point where a rise or fall gives way to stability. Use remain stable for the period that is already flat." },
+    { id: "process-sequence", title: "Sequencing process steps", use: "Academic Task 1 process diagrams",
+      members: [["first / the process begins with", "introduce the first stage"], ["next / then / afterward / afterwards / subsequently", "move to a later stage"], ["once", "introduce a stage that must be complete or a condition that must be met"], ["after / before", "show which of two steps happens earlier"], ["be followed by", "name the next stage"], ["meanwhile", "describe overlapping activities"], ["finally / at the final stage", "introduce the last step"]],
+      swaps: [
+        { base: "The bottles are sorted and [[then]] crushed.", alts: ["The bottles are sorted. [[Next]], they are crushed.", "The bottles are sorted. [[Afterward]], they are crushed.", "Sorting [[is followed by]] crushing."] },
+        { base: "[[Once]] the glass has melted, it is poured into moulds.", alts: ["[[After]] the glass has melted, it is poured into moulds.", "The glass is melted [[before]] it is poured into moulds."] }
+      ],
+      watch: "Then and afterward tell the reader what happens next. Once introduces the clause that explains what has to happen first. Use meanwhile only if the two stages overlap." },
     { id: "steady", title: "Describing how a figure changes", use: "Task 1: line graphs",
       members: [["steadily", "grew steadily / a steady increase"], ["gradually", "rose gradually / a gradual rise"], ["continuously", "increased continuously / a continuous increase"]],
       swaps: [
@@ -934,18 +994,18 @@
       ],
       watch: "Use slight or marginal for a small difference. Negligible means the difference is too small to matter in context. A clear difference is easy to see and can be small. Disparity often suggests inequality." },
     { id: "future", title: "Talking about the future", use: "Task 1 charts with future data, and Task 2",
-      members: [["is projected to", "+ base verb"], ["is predicted to", "+ base verb"], ["is expected to", "+ base verb"], ["is forecast to", "+ base verb"], ["is anticipated to", "+ base verb"], ["is estimated to", "+ base verb, best with amounts"], ["will likely", "+ base verb"]],
+      members: [["is projected to", "+ base verb"], ["is predicted to", "+ base verb"], ["is expected to", "+ base verb"], ["is forecast to", "+ base verb"], ["is estimated to", "+ base verb, best with amounts"], ["will likely", "+ base verb"]],
       swaps: [
         { base: "The population [[is projected to]] reach 10 million by 2040.", alts: ["The population [[is expected to]] reach 10 million by 2040.", "The population [[is forecast to]] reach 10 million by 2040.", "[[It is predicted that]] the population will reach 10 million by 2040.", "The population [[will likely]] reach 10 million by 2040."] }
       ],
       watch: "All of these take the base verb: is expected to rise. You can also start with It: It is predicted that… Estimated works best with amounts and sizes." },
     { id: "overtake", title: "One figure passing another", use: "Task 1: line and bar charts",
-      members: [["overtake", "moves from below to above"], ["surpass", "exceeds a level or does better than something"], ["take the lead", "becomes the highest"], ["exceed", "is higher than"], ["outpace", "grows faster than"], ["eclipse", "becomes far bigger than"]],
+      members: [["overtake", "moves from below to above"], ["surpass", "exceeds a level or does better than something"], ["exceed", "is higher than"], ["outpace", "grows faster than"]],
       swaps: [
         { base: "In 2016, mobile sales [[overtook]] desktop sales.", alts: ["In 2016, mobile sales [[surpassed]] desktop sales.", "In 2016, mobile sales [[became higher than]] desktop sales."] },
         { base: "Exports [[exceeded]] imports throughout the period.", alts: ["Exports were [[higher than]] imports throughout the period.", "Imports [[remained below]] exports throughout the period."] }
       ],
-      watch: "Overtake implies moving from behind to ahead. Surpass and exceed can describe being above another figure or a threshold without implying a crossover. Take the lead means becoming first among the groups. For trends, outpace often compares rates of growth." },
+      watch: "Overtake implies moving from behind to ahead. Surpass and exceed can describe being above another figure or a threshold without implying a crossover. For trends, outpace often compares rates of growth." },
     { id: "intro", title: "Introducing a chart", use: "Task 1 opening sentence",
       members: [["illustrates", "graphs, charts, maps and processes"], ["depicts", "maps, diagrams and processes"], ["provides information about", "tables and any chart"], ["gives data on", "tables full of numbers"], ["compares", "only when items are compared"], ["presents", "neutral, safe for almost any chart"], ["outlines", "processes and diagrams"]],
       swaps: [
@@ -984,24 +1044,24 @@
       ],
       watch: "In a compound, year stays singular: a ten-year period, never ten-years period. Throughout means the whole period with no break, so use it only when the trend never stops." },
     { id: "age", title: "Age groups", use: "Task 1 charts about ages",
-      members: [["those aged 65 and above", "exact"], ["senior citizens", "polite, over about 65"], ["the elderly", "old people as a group"], ["the 20–30 age bracket", "exact range"], ["people in their twenties", "20 to 29"], ["young adults", "loose, roughly 18 to 30"]],
+      members: [["those aged 65 and above", "exact"], ["the elderly", "old people as a group"], ["the 20–30 age bracket", "exact range"], ["people in their twenties", "20 to 29"], ["young adults", "loose, roughly 18 to 30"]],
       swaps: [
         { base: "[[People aged 65 or over]] spent the most on healthcare.", alts: ["[[Those aged 65 and above]] spent the most on healthcare.", "Healthcare spending was highest among [[people aged 65 or older]]."] },
         { base: "[[People aged 20–30]] had the highest unemployment.", alts: ["[[The 20–30 age bracket]] had the highest unemployment.", "People [[aged between 20 and 30 inclusive]] had the highest unemployment."] }
       ],
-      watch: "Keep age boundaries exact. In their twenties means 20–29. Over 65 excludes age 65. Senior citizens, the elderly and young adults do not give precise age boundaries." },
+      watch: "Keep age boundaries exact. In their twenties means 20–29. Over 65 excludes age 65. The elderly and young adults do not give precise age boundaries." },
     { id: "money", title: "Money and income", use: "Task 1: spending and earnings",
-      members: [["spending on", "neutral"], ["expenditure on", "formal"], ["outlay on", "business costs"], ["earnings", "people or companies"], ["wages", "pay for workers"], ["revenue", "companies and governments"]],
+      members: [["spending on", "neutral"], ["expenditure on", "formal"], ["earnings", "people or companies"], ["wages", "pay for workers"], ["revenue", "companies and governments"]],
       swaps: [
-        { base: "[[The amount of money spent on]] equipment rose in 2010.", alts: ["[[Spending on]] equipment rose in 2010.", "[[Expenditure on]] equipment rose in 2010.", "[[Outlay on]] equipment rose in 2010."] },
+        { base: "[[The amount of money spent on]] equipment rose in 2010.", alts: ["[[Spending on]] equipment rose in 2010.", "[[Expenditure on]] equipment rose in 2010."] },
         { base: "Average [[pay]] rose in all regions.", alts: ["Average [[earnings from work]] rose in all regions.", "Average [[wages]] rose in all regions."] },
         { base: "The company’s [[sales revenue]] doubled.", alts: ["The company earned [[twice as much from sales]]."] }
       ],
-      watch: "Spending, expenditure and outlay take on. Pay, wages and earnings from work can refer to employment income. For a company, use the label in the data: sales revenue is money from sales, whereas earnings often means profit." },
+      watch: "Spending and expenditure take on. Pay, wages and earnings from work can refer to employment income. For a company, use the label in the data: sales revenue is money from sales, whereas earnings often means profit." },
     { id: "transport", title: "Transport and networks", use: "Task 1: tables and charts about transport",
-      members: [["commenced operations", "formal for opened"], ["launch date", "the date it began"], ["year of establishment", "the year it was set up"], ["route length", "length of a line"], ["total distance", "all distances added up"], ["network size", "size of the whole system"], ["annual ridership", "passengers per year"], ["passenger volume", "how many passengers"], ["commuter numbers", "regular travellers"]],
+      members: [["commenced operations", "formal for opened"], ["launch date", "the date it began"], ["route length", "length of a line"], ["total distance", "all distances added up"], ["network size", "size of the whole system"], ["annual ridership", "passengers per year"], ["passenger volume", "how many passengers"], ["commuter numbers", "regular travellers"]],
       swaps: [
-        { base: "The table shows when each metro [[opened]].", alts: ["The table shows when each metro [[commenced operations]].", "The table gives the [[launch date]] of each metro system.", "The table lists the [[year of establishment]] of each metro system."] },
+        { base: "The table shows when each metro [[opened]].", alts: ["The table shows when each metro [[commenced operations]].", "The table gives the [[launch date]] of each metro system."] },
         { base: "The chart shows the [[length]] of each railway.", alts: ["The chart shows the [[route length]] of each railway.", "The chart shows the [[total distance]] covered by each railway.", "The chart shows the [[network size]] of each railway."] },
         { base: "[[The number of passengers per year]] was highest in Tokyo.", alts: ["[[Annual ridership]] was highest in Tokyo.", "[[Annual passenger volume]] was highest in Tokyo."] }
       ],
@@ -1015,9 +1075,9 @@
       ],
       watch: "Keep the meaning and the numbers exactly the same. Inside a compound adjective the unit stays singular: a 400-kilometre railway, not 400-kilometres." },
     { id: "t2opinion", title: "Stating your opinion", use: "Task 2 introduction and conclusion",
-      members: [["I firmly believe that", "strong"], ["I would argue that", "academic"], ["I am of the opinion that", "formal"], ["From my perspective,", "starts a sentence"], ["I am inclined to believe that", "careful"], ["to a large extent / to some extent", "how far you agree"]],
+      members: [["I firmly believe that", "strong"], ["I would argue that", "academic"], ["From my perspective,", "starts a sentence"], ["I am inclined to believe that", "careful"], ["to a large extent / to some extent", "how far you agree"]],
       swaps: [
-        { base: "[[I firmly believe that]] governments should invest more in education.", alts: ["[[I would argue that]] governments should invest more in education.", "[[I am of the opinion that]] governments should invest more in education.", "[[From my perspective]], governments should invest more in education.", "[[I am inclined to believe that]] governments should invest more in education."] },
+        { base: "[[I firmly believe that]] governments should invest more in education.", alts: ["[[I would argue that]] governments should invest more in education.", "[[From my perspective]], governments should invest more in education.", "[[I am inclined to believe that]] governments should invest more in education."] },
         { base: "I agree with this view [[to some extent]].", alts: ["I [[partly agree]] with this view.", "I agree with this view [[up to a point]].", "I [[partially agree]] with this view."] }
       ],
       watch: "Choose the strength: firmly believe is the strongest and inclined to believe is the softest. Give your opinion in the introduction and repeat it in the conclusion in different words. Avoid I think in formal essays." },
@@ -1029,19 +1089,19 @@
       ],
       watch: "Present both views fairly in the introduction, then give each view its own paragraph. Proponents and critics are nouns, so write proponents of something." },
     { id: "t2adv", title: "Listing advantages", use: "Advantages and disadvantages essays",
-      members: [["One major advantage of … is that", "+ full sentence"], ["A key benefit of … is", "+ noun phrase"], ["On the plus side,", "starts a sentence"], ["brings numerous benefits", "verb phrase"]],
+      members: [["One major advantage of … is that", "+ full sentence"], ["A key benefit of … is", "+ noun phrase"], ["brings numerous benefits", "verb phrase"]],
       swaps: [
-        { base: "[[One major advantage of]] remote work [[is that]] employees save time on commuting.", alts: ["[[A key benefit of]] remote work [[is]] the time employees save on commuting.", "[[On the plus side]], employees save time on commuting.", "Remote work [[brings numerous benefits]]: employees save time on commuting."] },
-        { base: "[[One major advantage of]] cycling [[is that]] it keeps people fit.", alts: ["[[A key benefit of]] cycling [[is]] better fitness.", "[[On the plus side]], cycling keeps people fit.", "Cycling [[brings numerous benefits]], including better fitness."] }
+        { base: "[[One major advantage of]] remote work [[is that]] employees save time on commuting.", alts: ["[[A key benefit of]] remote work [[is]] the time employees save on commuting.", "Remote work [[brings numerous benefits]]: employees save time on commuting."] },
+        { base: "[[One major advantage of]] cycling [[is that]] it keeps people fit.", alts: ["[[A key benefit of]] cycling [[is]] better fitness.", "Cycling [[brings numerous benefits]], including better fitness."] }
       ],
       watch: "After is that, write a full sentence. After is, a noun phrase is enough. Don’t start every paragraph with the same phrase." },
     { id: "t2dis", title: "Listing disadvantages", use: "Advantages and disadvantages essays",
-      members: [["One serious drawback is that", "+ full sentence"], ["On the downside,", "starts a sentence"], ["comes at a price", "verb phrase"], ["a double-edged sword", "idiom, use once"]],
+      members: [["One serious drawback is that", "+ full sentence"], ["a major disadvantage is that", "+ full sentence"], ["drawback of …", "+ noun phrase or -ing form"]],
       swaps: [
-        { base: "[[One serious drawback is that]] many remote workers feel isolated.", alts: ["[[On the downside]], many remote workers feel isolated.", "Remote work [[comes at a price]]: many workers feel isolated.", "Remote work is [[a double-edged sword]]: it saves time, but many workers feel isolated."] },
-        { base: "[[A major disadvantage is that]] city life is expensive.", alts: ["[[On the downside]], city life is expensive.", "City life [[comes at a price]]: it is expensive."] }
+        { base: "[[One serious drawback is that]] many remote workers feel isolated.", alts: ["[[A major disadvantage is that]] remote work can leave employees feeling isolated."] },
+        { base: "[[A major disadvantage is that]] city life is expensive.", alts: ["The high cost of living is [[a drawback of]] city life."] }
       ],
-      watch: "Use a double-edged sword once at most. Always give a reason after the drawback. The reason matters more than the phrase." },
+      watch: "Name the drawback and explain who it affects or why it matters." },
     { id: "t2solve", title: "Offering a solution", use: "Problem and solution essays",
       members: [["One effective way to tackle this issue is to", "+ base verb"], ["A practical solution would be to", "+ base verb"], ["This problem can be alleviated by", "+ -ing"], ["Governments could address this by", "+ -ing"], ["In order to combat", "+ noun"], ["If … were introduced, …", "second conditional"]],
       swaps: [
@@ -1107,13 +1167,13 @@
       ],
       watch: "Cause + leads to, results in or gives rise to + effect. Effect + results from or stems from + cause. Don’t reverse them: results in and results from point in opposite directions." },
     { id: "t2reason", title: "Giving a reason", use: "Task 2 body paragraphs",
-      members: [["since", "+ full sentence"], ["given that", "+ full sentence"], ["for the simple reason that", "+ full sentence"], ["in view of", "+ noun phrase"], ["owing to", "+ noun phrase"], ["on account of", "+ noun phrase"], ["thanks to", "+ noun phrase, good reasons only"]],
+      members: [["since", "+ full sentence"], ["given that", "+ full sentence"], ["in view of", "+ noun phrase"], ["owing to", "+ noun phrase"], ["on account of", "+ noun phrase"], ["thanks to", "+ noun phrase, good reasons only"]],
       swaps: [
-        { base: "Many people work from home [[because]] commuting is expensive.", alts: ["[[Since]] commuting is expensive, many people work from home.", "[[Given that]] commuting is expensive, many people work from home.", "Many people work from home [[for the simple reason that]] commuting is expensive."] },
+        { base: "Many people work from home [[because]] commuting is expensive.", alts: ["[[Since]] commuting is expensive, many people work from home.", "[[Given that]] commuting is expensive, many people work from home."] },
         { base: "Many people work from home [[because of]] the cost of commuting.", alts: ["[[Owing to]] the cost of commuting, many people work from home.", "[[In view of]] the cost of commuting, many people work from home.", "Many people work from home [[on account of]] the cost of commuting."] },
         { base: "Students can study anywhere [[because of]] the internet.", alts: ["[[Thanks to]] the internet, students can study anywhere."] }
       ],
-      watch: "Since, given that and for the simple reason that are followed by a full sentence. In view of, owing to, on account of and thanks to are followed by a noun phrase. Thanks to is only for good results." },
+      watch: "Since and given that are followed by a full sentence. In view of, owing to, on account of and thanks to are followed by a noun phrase. Thanks to is only for good results." },
     { id: "t2evidence", title: "Supporting a point with evidence", use: "Task 2 body paragraphs",
       members: [["Statistics show that", "+ full sentence"], ["Evidence suggests that", "careful, not completely sure"], ["It is evident that", "obvious point"], ["as evidenced by", "+ noun phrase"], ["as demonstrated by", "+ noun phrase"], ["supports the claim that", "research supports an idea"]],
       swaps: [
@@ -1123,13 +1183,13 @@
       ],
       watch: "Don’t invent exact numbers or studies. Keep the evidence general. Use evidence suggests when you are not completely sure, and it is evident that only when the point is really obvious." },
     { id: "t2criteria", title: "Talking about criteria and measures", use: "Task 2 and discussion of success, quality and value",
-      members: [["criteria", "plural: one criterion"], ["standard", "meet, set or raise a standard"], ["benchmark", "a point of comparison"], ["yardstick", "a way to judge quality"], ["indicator", "a sign of a level"], ["measure", "noun or verb"], ["gauge", "verb: judge carefully"], ["be judged by", "passive"]],
+      members: [["criteria", "plural: one criterion"], ["standard", "meet, set or raise a standard"], ["benchmark", "a point of comparison"], ["indicator", "a sign of a level"], ["measure", "noun or verb"], ["gauge", "verb: judge carefully"], ["be judged by", "passive"]],
       swaps: [
-        { base: "Exam results are one [[way to judge]] a school’s quality.", alts: ["Exam results can be used as a [[yardstick]] of a school’s quality.", "A school’s quality can be [[judged in part by]] its exam results."] },
-        { base: "GDP is not the only [[way to measure]] a nation’s success.", alts: ["GDP is not the only [[measure]] of a nation’s success.", "GDP is not the only [[yardstick]] of a nation’s success.", "GDP is not the only [[criterion]] for judging a nation’s success."] },
+        { base: "Exam results are one [[way to judge]] a school’s quality.", alts: ["A school’s quality can be [[judged in part by]] its exam results."] },
+        { base: "GDP is not the only [[way to measure]] a nation’s success.", alts: ["GDP is not the only [[measure]] of a nation’s success.", "GDP is not the only [[criterion]] for judging a nation’s success."] },
         { base: "Surveys help companies [[find out]] how satisfied customers are.", alts: ["Surveys help companies [[gauge]] customer satisfaction.", "Surveys help companies [[assess]] customer satisfaction.", "Surveys help companies [[evaluate]] customer satisfaction."] }
       ],
-      watch: "Criteria is plural; one criterion. Indicator and yardstick are followed by of. Standard goes with meet, set and raise. A benchmark is a point of comparison, not just any measure." },
+      watch: "Criteria is plural; one criterion. Use indicator of to name what a figure can tell you about. Standard goes with meet, set and raise. A benchmark is a point of comparison, not just any measure." },
     { id: "t2angle", title: "Choosing the angle of your point", use: "Task 2 body paragraphs",
       members: [["in terms of", "+ noun phrase"], ["with regard to", "+ noun phrase"], ["from an economic standpoint", "choose the type of viewpoint"], ["on the basis of", "using something as the standard"], ["by comparison,", "starts a sentence"], ["relative to", "+ noun phrase"]],
       swaps: [
@@ -1145,11 +1205,11 @@
       ],
       watch: "After because and that, write a full sentence. After attributed to and factor is, use a noun phrase: the high cost of housing." },
     { id: "adding", title: "Adding another point", use: "Task 2 and Speaking",
-      members: [["Furthermore,", "starts a sentence, formal"], ["Moreover,", "starts a sentence, formal"], ["In addition,", "starts a sentence"], ["Additionally,", "starts a sentence"], ["As well as this,", "starts a sentence"], ["Another important point is that", "+ full sentence"], ["also", "goes inside the sentence"]],
+      members: [["Furthermore,", "starts a sentence, formal"], ["Moreover,", "starts a sentence, formal"], ["In addition,", "starts a sentence"], ["Additionally,", "starts a sentence"], ["Another important point is that", "+ full sentence"], ["also", "goes inside the sentence"]],
       swaps: [
-        { base: "Cycling is cheap. [[Furthermore]], it keeps people fit.", alts: ["Cycling is cheap. [[Moreover]], it keeps people fit.", "Cycling is cheap. [[In addition]], it keeps people fit.", "Cycling is cheap. [[As well as this]], it keeps people fit.", "Cycling is cheap, and it [[also]] keeps people fit."] }
+        { base: "Cycling is cheap. [[Furthermore]], it keeps people fit.", alts: ["Cycling is cheap. [[Moreover]], it keeps people fit.", "Cycling is cheap. [[In addition]], it keeps people fit.", "Cycling is cheap, and it [[also]] keeps people fit."] }
       ],
-      watch: "Use each one only once or twice in an essay. Furthermore and moreover sound most formal, so save them for writing; as well as this and also sound natural in speaking." },
+      watch: "Use each one only once or twice in an essay. Furthermore and moreover sound most formal, so save them for writing; also works well in both writing and speaking." },
     { id: "results", title: "Showing a result", use: "Task 2 and Speaking",
       members: [["As a result,", "starts a sentence"], ["Consequently,", "starts a sentence, formal"], ["Therefore,", "starts a sentence"], ["Thus, / Hence,", "start a sentence, very formal"], ["For this reason,", "starts a sentence"], ["As a consequence,", "starts a sentence, formal"], [", so", "joins two clauses in one sentence"], ["This leads to / results in", "+ noun or -ing"]],
       swaps: [
@@ -1157,10 +1217,10 @@
       ],
       watch: "After This leads to and results in, use a noun phrase, not a full sentence. So joins two clauses with a comma before it; avoid starting a formal sentence with So." },
     { id: "conclude", title: "Starting the conclusion", use: "Task 2 last paragraph, Task 1 overview, Speaking",
-      members: [["In conclusion,", "the safest choice for Task 2"], ["To conclude,", "formal"], ["To sum up,", "summarises your points"], ["In summary,", "summarises your points"], ["On balance,", "after weighing two sides"], ["All things considered,", "after weighing everything"], ["Taking everything into account,", "after weighing everything"], ["Overall,", "Task 1 overview, or Task 2"], ["All in all,", "less formal, good for Speaking"]],
+      members: [["In conclusion,", "the safest choice for Task 2"], ["To conclude,", "formal"], ["To sum up,", "summarises your points"], ["In summary,", "summarises your points"], ["On balance,", "after weighing two sides"], ["Overall,", "Task 1 overview, or Task 2"]],
       swaps: [
-        { base: "[[In conclusion]], I believe governments should invest more in public transport.", alts: ["[[To conclude]], I believe governments should invest more in public transport.", "[[To sum up]], governments should put more money into public transport.", "[[All things considered]], governments should spend more on public transport.", "[[Taking everything into account]], I believe governments should increase funding for public transport."] },
-        { base: "[[On balance]], the benefits of working from home outweigh the drawbacks.", alts: ["[[All things considered]], working from home does more good than harm.", "[[Overall]], remote work has more advantages than disadvantages.", "[[In conclusion]], although remote work has some drawbacks, its benefits are greater."] }
+        { base: "[[In conclusion]], I believe governments should invest more in public transport.", alts: ["[[To conclude]], I believe governments should invest more in public transport.", "[[To sum up]], governments should put more money into public transport."] },
+        { base: "[[On balance]], the benefits of working from home outweigh the drawbacks.", alts: ["[[Overall]], remote work has more advantages than disadvantages.", "[[In conclusion]], although remote work has some drawbacks, its benefits are greater."] }
       ],
       watch: "In Task 2, sum up your position. On balance suits a judgement that weighs different factors. In Academic Task 1, use an overview to summarise the main features. Overall is one way to introduce it." },
     { id: "contrast", title: "Showing contrast", use: "Task 2 and Speaking",
@@ -1250,8 +1310,8 @@
       { f: "There is some truth", items: ["[[There is some truth in]] this view.", "I think this view [[has some merit]]."] }
     ] },
     { id: "c18", cat: "t2", topic: "Writing the conclusion", fa: "در نتیجه‌گیری، من معتقدم که مزایای فناوری بیشتر از معایب آن است.", groups: [
-      { f: "Standard openers", items: ["[[In conclusion]], I believe that the advantages of technology outweigh its disadvantages.", "[[To conclude]], I am of the opinion that technology does more good than harm.", "[[To sum up]], technology brings more benefits than drawbacks."] },
-      { f: "After weighing both sides", items: ["[[On balance]], the benefits of technology are greater than its drawbacks.", "[[All things considered]], in my view, technology brings more benefits than drawbacks.", "[[Taking everything into account]], I am convinced that technology is largely beneficial."] },
+      { f: "Standard openers", items: ["[[In conclusion]], I believe that the advantages of technology outweigh its disadvantages.", "[[To conclude]], I would argue that technology does more good than harm.", "[[To sum up]], technology brings more benefits than drawbacks."] },
+      { f: "After weighing both sides", items: ["[[On balance]], the benefits of technology are greater than its drawbacks."] },
       { f: "Opener + although (concede, then conclude)", items: ["[[In conclusion, although]] technology has some drawbacks, I believe its benefits outweigh them.", "[[To conclude, while]] technology does create some problems, its advantages clearly outweigh them."] },
       { f: "Overall (also for the Task 1 overview)", items: ["[[Overall]], technology brings more benefits than drawbacks."] }
     ] },
@@ -1297,7 +1357,6 @@
     ] },
     { id: "c27", cat: "t2", topic: "Giving a key advantage", fa: "یکی از مزیت‌های مهم کار از خانه این است که کارکنان زمان کمتری صرف رفت‌وآمد می‌کنند.", groups: [
       { f: "One major advantage … is that", items: ["[[One major advantage of]] working from home [[is that]] employees save commuting time.", "[[A key benefit of]] remote work [[is]] the commuting time that employees save."] },
-      { f: "Starting with a phrase", items: ["[[On the plus side]], employees save time because they do not commute."] },
       { f: "Benefits as a verb phrase", items: ["Working from home [[offers a major benefit]]: employees save time on commuting."] },
       { f: "Employees as the subject", items: ["Employees [[benefit substantially from]] the commuting time they save by working from home."] }
     ] },
@@ -1330,7 +1389,7 @@
     ] },
     { id: "c33", cat: "t2", topic: "Judging success", fa: "موفقیت یک کشور را نباید فقط با ثروت آن سنجید.", groups: [
       { f: "Be judged by / measured by", items: ["A country’s success should not be [[judged by]] its wealth alone.", "A country’s success should not be [[measured solely by]] its wealth."] },
-      { f: "Not the only measure", items: ["Wealth is not the only [[measure]] of a nation’s success.", "Wealth is not the only [[yardstick]] of national success.", "Wealth is not the only [[indicator]] of a country’s success."] },
+      { f: "Not the only measure", items: ["Wealth is not the only [[measure]] of a nation’s success.", "Wealth is not the only [[indicator]] of a country’s success."] },
       { f: "Criterion", items: ["[[Wealth should not be the only criterion]] for judging a country’s success."] }
     ] },
     { id: "c34", cat: "t2", topic: "Supporting a point with evidence", fa: "آمار نشان می‌دهد که افراد بیشتری در شهرها زندگی می‌کنند.", groups: [
@@ -1416,7 +1475,7 @@
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var FINE = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
 
-  var state = { prog: {}, streak: { last: "", count: 0 }, deck: "all", mode: "word", tab: "flash", fsub: "review", pset: "g:all", lens: "cat", ptech: "all" };
+  var state = { prog: {}, removed: [], streak: { last: "", count: 0 }, deck: "all", mode: "word", tab: "flash", fsub: "review", pset: "g:all", lens: "cat", ptech: "all" };
   var queue = [], view = "card", flipped = false, session = { total: 0, good: 0, again: 0 };
   var pItems = [], pIndex = 0, pFlipped = false;
   var resetArmed = false, busy = false, flipping = false, enterDir = 0, celebrate = false, animateView = false;
@@ -1435,6 +1494,7 @@
       var s = JSON.parse(raw);
       if (!s || typeof s !== "object") return;
       ["prog", "streak", "deck", "mode", "tab", "fsub", "pset", "lens", "ptech"].forEach(function (k) { if (s[k] != null) state[k] = s[k]; });
+      if (Array.isArray(s.removed)) state.removed = s.removed;
     } catch (e) { /* start fresh */ }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
@@ -1447,7 +1507,11 @@
 
   // ---------- helpers ----------
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function deckCards(deck) { return CARDS.filter(function (c) { return deck === "all" || c.deck === deck; }); }
+  function deckCards(deck, removedOnly) {
+    return CARDS.filter(function (c) {
+      return (deck === "all" || c.deck === deck) && state.removed.includes(c.id) === Boolean(removedOnly);
+    });
+  }
   function isDue(c) { var p = state.prog[c.id]; return !p || p.due <= today(); }
   function dueCards(deck) { return deckCards(deck).filter(isDue); }
   function cardById(id) { for (var i = 0; i < CARDS.length; i++) if (CARDS[i].id === id) return CARDS[i]; return null; }
@@ -1540,6 +1604,7 @@
     filterOptions("wordTopic", "All topics", TOPICS.map(function (topic) { return { id: topic, name: topic }; }));
     filterOptions("wordGroup", "All uses", GROUPS.map(function (group, i) { return { id: i, name: group }; })
       .sort(function (a, b) { return a.name.localeCompare(b.name); }));
+    $("removedOnly").addEventListener("change", renderList);
     $("setsCat").innerHTML = '<button class="chip glass" data-set="g:all" aria-pressed="false">Any word</button>' +
       GROUPS.map(function (g, i) { return '<button class="chip glass" data-set="g:' + i + '" aria-pressed="false">' + g + "</button>"; }).join("");
     $("setsUse").innerHTML = '<button class="chip glass" data-set="u:all" aria-pressed="false">Any swap</button>' +
@@ -1755,10 +1820,11 @@
     var stage = $("stage"), hadFocus = stage.contains(document.activeElement);
     if (view === "done") {
       var left = dueCards(state.deck).length, html;
-      if (session.total === 0) html = "<h2>You’re all caught up</h2><p>No words are due in this deck. Come back tomorrow, or try Free practice.</p>";
-      else html = "<h2>Round complete</h2><p>You reviewed " + session.total + " word" + (session.total === 1 ? "" : "s") + ". You asked to see " +
+      if (session.total === 0) html = "<h2>You’re all caught up</h2><p>No cards are due in this deck.</p>";
+      else html = "<h2>Round complete</h2><p>You completed " + session.good + " card" + (session.good === 1 ? "" : "s") + ". You asked to see " +
         session.again + " card" + (session.again === 1 ? "" : "s") + " again along the way.</p><p>" + (left > 0 ? left + " more due today." : "Nothing else is due today.") + "</p>";
-      var btns = (left > 0 ? '<button class="btn primary" data-action="next">Next round</button>' : "") + '<button class="btn glass" data-action="practice">Review everything now</button>';
+      var btns = (left > 0 ? '<button class="btn primary" data-action="next">Next round</button>' : "") +
+        (deckCards(state.deck).length ? '<button class="btn glass" data-action="practice">Review everything now</button>' : "");
       stage.innerHTML = '<div class="done glass sheen glow" id="donePanel">' + html + '<div class="actions' + (left > 0 ? "" : " single") + '" style="margin-top:22px">' + btns + "</div></div>";
       var panel = $("donePanel");
       enterDir = 0; enter(panel);
@@ -1767,7 +1833,7 @@
     }
     var c = queue[0], pct = session.total ? Math.round(session.good / session.total * 100) : 0;
     stage.innerHTML = '<div class="progress"><span>' + queue.length + ' left</span><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + session.total +
-      '" aria-valuenow="' + session.good + '"><span style="width:' + pct + '%"></span></div></div>' +
+      '" aria-valuenow="' + session.good + '"><span style="width:' + pct + '%"></span></div>' + visibilityButton(c) + "</div>" +
       shell("", frontHtml(c), backHtml(c), "Flashcard. Press space to flip.", true) + '<div id="actions"></div>';
     applyFlip("");
     bindCard("");
@@ -1778,10 +1844,10 @@
   // ---------- free practice ----------
   function buildPractice(doShuffle) {
     var s = state.pset, items = [];
-    if (s === "g:all") { items = CARDS.map(function (c) { return { kind: "card", card: c }; }); doShuffle = true; }
+    if (s === "g:all") { items = deckCards("all").map(function (c) { return { kind: "card", card: c }; }); doShuffle = true; }
     else if (s.indexOf("g:") === 0) {
       var g = GROUPS[Number(s.slice(2))];
-      items = CARDS.filter(function (c) { return c.group === g; }).map(function (c) { return { kind: "card", card: c }; });
+      items = deckCards("all").filter(function (c) { return c.group === g; }).map(function (c) { return { kind: "card", card: c }; });
     } else if (s.indexOf("f:") === 0) {
       var filters = s.split(":");
       var query = new URLSearchParams(filters[4]).get("q") || "";
@@ -1793,7 +1859,6 @@
       var id = s.slice(2);
       APPS.forEach(function (a) { if (a.id === id) a.swaps.forEach(function (sw) { items.push({ kind: "swap", app: a, swap: sw }); }); });
     }
-    if (!items.length) { state.pset = "g:all"; return buildPractice(true); }
     pItems = doShuffle ? shuffle(items) : items;
     pIndex = 0; pFlipped = false;
   }
@@ -1804,12 +1869,15 @@
       '<p class="keys">Space flips the card. Hold space for the next card, double-tap for the previous one. Practice doesn’t change your daily schedule.</p>';
   }
   function renderPractice() {
-    if (!pItems.length) buildPractice(false);
     var stage = $("pstage"), hadFocus = stage.contains(document.activeElement), it = pItems[pIndex];
+    if (!it) {
+      stage.innerHTML = '<p class="empty">No cards in this selection. Choose another group or restore removed cards in Words.</p>';
+      return;
+    }
     var front = it.kind === "card" ? practiceFrontHtml(it.card) : swapFrontHtml(it);
     var back = it.kind === "card" ? backHtml(it.card) : swapBackHtml(it);
     stage.innerHTML = '<div class="progress"><span>' + (pIndex + 1) + " of " + pItems.length + '</span><span class="spacer"></span>' +
-      '<button class="link" data-action="p-shuffle">Shuffle</button></div>' +
+      '<button class="link" data-action="p-shuffle">Shuffle</button>' + (it.kind === "card" ? visibilityButton(it.card) : "") + "</div>" +
       shell("p", front, back, "Practice card. Press space to flip.", false) + '<div id="pactions"></div>';
     applyFlip("p");
     bindCard("p");
@@ -1857,34 +1925,42 @@
 
   // ---------- word list ----------
   function matches(text, q) { return !q || text.toLowerCase().indexOf(q) >= 0; }
-  function filteredCards(deck, topic, group, query) {
-    return deckCards(deck).filter(function (c) {
+  function filteredCards(deck, topic, group, query, removedOnly) {
+    return deckCards(deck, removedOnly).filter(function (c) {
       return (topic === "all" || c.topic === topic) && (group === "all" || c.group === GROUPS[Number(group)]) &&
         matches([c.term, c.en, c.fa, c.group, c.topic, plain(c.ex)].join(" "), query);
     });
+  }
+  function visibilityButton(c, restore) {
+    return '<button class="link" data-card-visibility="' + c.id + '">' + (restore ? "Restore card" : "Remove card") + "</button>";
   }
   function rowHtml(c) {
     var sayW = CAN_SPEAK ? '<button class="icon-btn" data-action="say-card" data-id="' + c.id + '" aria-label="Hear the word">' + SPEAKER + "</button>" : "";
     var sayE = CAN_SPEAK ? '<button class="icon-btn" data-action="say-card-ex" data-id="' + c.id + '" aria-label="Hear the sentence">' + SPEAKER + "</button>" : "";
     return '<details class="row glass glow"><summary><span class="r-term">' + c.term + '</span><span class="r-fa" lang="fa" dir="rtl">' + c.fa + "</span></summary>" +
       '<div class="r-body"><div class="back-head"><p class="en">' + c.en + "</p>" + (c.ipa ? '<span class="ipa">' + c.ipa + "</span>" : "") + sayW + "</div>" +
-      '<p class="ex"><span>' + markHtml(c.ex) + "</span>" + sayE + "</p>" + (c.note ? '<p class="note">' + c.note + "</p>" : "") + "</div></details>";
+      '<p class="ex"><span>' + markHtml(c.ex) + "</span>" + sayE + "</p>" + (c.note ? '<p class="note">' + c.note + "</p>" : "") +
+      '<div>' + visibilityButton(c, $("removedOnly").checked) + "</div></div></details>";
   }
   function renderList() {
     var q = ($("q").value || "").trim().toLowerCase(), html = "";
     $("wordFilters").hidden = state.lens !== "cat";
     if (state.lens === "cat") {
       var deck = $("wordDeck").value, topic = $("wordTopic").value, group = $("wordGroup").value;
-      var cards = filteredCards(deck, topic, group, q), query = new URLSearchParams({ q: q }).toString();
+      var removedOnly = $("removedOnly").checked;
+      var cards = filteredCards(deck, topic, group, q, removedOnly), query = new URLSearchParams({ q: q }).toString();
       var selection = "f:" + deck + ":" + topic + ":";
-      if (cards.length && (deck !== "all" || topic !== "all" || group !== "all" || q)) {
+      if (!removedOnly && cards.length && (deck !== "all" || topic !== "all" || group !== "all" || q)) {
         html = '<div class="actions single"><button class="btn glass" data-set="' + selection + group + ':' + query + '">Practise this selection</button></div>';
       }
       GROUPS.forEach(function (g, i) {
         var items = cards.filter(function (c) { return c.group === g; });
         if (!items.length) return;
-        html += '<div class="lgroup-head"><h2>' + g + '</h2><button class="link" data-set="' + selection + i + ':' + query + '">Practise these</button></div>' + items.map(rowHtml).join("");
+        html += '<div class="lgroup-head"><h2>' + g + '</h2>' +
+          (removedOnly ? "" : '<button class="link" data-set="' + selection + i + ':' + query + '">Practise these</button>') +
+          "</div>" + items.map(rowHtml).join("");
       });
+      if (removedOnly && !html) html = '<p class="empty">No removed cards match your search or filters.</p>';
     } else {
       APPS.forEach(function (a) {
         var text = a.title + " " + a.use + " " + a.watch + " " + a.members.map(function (m) { return m.join(" "); }).join(" ");
@@ -1918,6 +1994,24 @@
   // ---------- events ----------
   document.addEventListener("click", function (e) {
     var t = e.target, el;
+    if ((el = t.closest("[data-card-visibility]"))) {
+      if (busy || flipping) return;
+      var id = el.getAttribute("data-card-visibility");
+      if (state.removed.includes(id)) {
+        state.removed = state.removed.filter(function (removed) { return removed !== id; });
+      } else {
+        state.removed.push(id);
+        if (queue[0] && queue[0].id === id) flipped = false;
+        if (queue.some(function (c) { return c.id === id; })) session.total--;
+        queue = queue.filter(function (c) { return c.id !== id; });
+        if (!queue.length) view = "done";
+      }
+      save();
+      buildPractice(false);
+      render();
+      if (state.tab === "list") $("removedOnly").focus({ preventScroll: true });
+      return;
+    }
     if ((el = t.closest("[data-tab]"))) {
       var nt = el.getAttribute("data-tab");
       if (nt !== state.tab) { state.tab = nt; animateView = true; enterDir = 0; save(); }
@@ -1975,7 +2069,7 @@
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var tag = e.target && e.target.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) return;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && (e.target.isContentEditable || e.target.matches("[data-card-visibility]")))) return;
     if (e.key === " " || e.code === "Space") { spaceDown(e); return; }
     var id = e.target && e.target.id;
     if (e.key === "Enter" && (id === "card" || id === "pcard")) { e.preventDefault(); flip(id === "pcard" ? "p" : ""); return; }
@@ -2394,7 +2488,7 @@
         charge: function (on) { var w = $("wrap"); if (w) w.setAttribute("data-swipe", on ? "good" : ""); }
       };
     }
-    if (sb === "practice") {
+    if (sb === "practice" && pItems.length) {
       return {
         tap: function () { flip("p"); },
         hold: function () { sfxNext(); navPractice(1); }, holdLabel: "Next card",

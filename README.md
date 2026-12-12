@@ -11,6 +11,8 @@ A free, single-page study tool for IELTS Writing, Speaking and Listening vocabul
 - **Listening practice**: open the Listening deck in Daily review. Hear a short passage using your browser's English text-to-speech, check your answer, and open the transcript to review it.
 - **Paraphrasing**: read a meaning in Persian, then reveal English rephrases grouped by grammar pattern.
 - **Words**: search or combine exam, topic and use filters in By category. Open By use for related expressions, example rewrites and notes on differences in meaning.
+- **Writing resources**: use the Writing grammar and Uncountable nouns decks, or find Task 1 and Task 2 precision vocabulary under Use / category in Words.
+- **Managing cards**: select Remove card to hide a card from the word list and both practice modes. In Words → By category, select Show only removed cards and open a card to restore it with its study progress.
 
 Progress is saved in your browser's local storage, so it stays on the device you use.
 
