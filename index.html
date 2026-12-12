@@ -5,39 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A 30-day IELTS Academic Writing study plan, with a criterion-based word bank and Leitner flashcards.">
   <title>IELTS Writing · 30-day study plan</title>
-  <link rel="stylesheet" href="styles.css?v=glass-motion">
+  <link rel="stylesheet" href="styles.css?v=focus-1">
   <script defer src="word-bank.js"></script>
   <script defer src="study-data.js"></script>
-  <script defer src="study.js?v=glass-motion"></script>
+  <script defer src="study.js?v=focus-1"></script>
 </head>
 <body>
   <div class="glass-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="shell">
-    <header class="masthead">
-      <div>
-        <p class="edition">IELTS Academic</p>
-        <h1>Writing practice</h1>
-      </div>
-      <nav class="main-nav" aria-label="Sections">
-        <button type="button" data-section="practice" aria-pressed="true">Practice Flashcards</button>
-        <button type="button" data-section="bank" aria-pressed="false">Word Bank</button>
-      </nav>
-    </header>
-
-    <main class="workspace" id="main" data-section="practice">
-      <section class="library" aria-label="Task and scoring criterion">
-        <div id="picker"></div>
-        <div id="selection"></div>
-      </section>
-      <aside class="plan" id="plan" aria-label="30-day study plan"></aside>
-    </main>
-
-    <footer class="footer">
-      <span>Progress is saved in this browser.</span>
-      <a href="https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" target="_blank" rel="noopener">Official IELTS scoring criteria ↗</a>
-    </footer>
-    <noscript><p>Enable JavaScript to use the word bank and study plan.</p></noscript>
-    <p class="sr-only" id="announcement" role="status"></p>
-  </div>
+  <main id="stage" tabindex="-1"></main>
+  <p class="sr-only" id="announcement" role="status"></p>
+  <noscript>Enable JavaScript to use the Word Bank and study plan.</noscript>
 </body>
 </html>
