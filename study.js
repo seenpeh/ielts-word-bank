@@ -8,6 +8,10 @@ const MINUTE = 60_000;
 const DAY = 86_400_000;
 const ACTIVITIES = ["review", "samples", "drill", "speaking"];
 const $ = id => document.getElementById(id);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const mouseGlass = matchMedia("(hover: hover) and (pointer: fine)");
+const easeOut = "cubic-bezier(.23,1,.32,1)";
+const glassSpring = "cubic-bezier(.2,1.25,.35,1)";
 
 const state = loadState();
 const picks = { practice: {}, bank: {} };
@@ -221,7 +225,8 @@ function renderReview() {
     <summary>Leitner boxes</summary>
     <div class="box-grid">${INTERVALS.map((days, box) => `<div><strong>${cards.filter(card => state.prog[card.id]?.box === box).length}</strong><small>Box ${box + 1} · ${box ? days + "d" : "again"}</small></div>`).join("")}</div>
   </details>
-  ${current ? `<article class="flashcard">
+  ${current ? `<article class="flashcard" data-face="${round.revealed ? "back" : "front"}">
+    <span class="card-stamp again" aria-hidden="true">Again</span><span class="card-stamp good" aria-hidden="true">Got it</span>
     <header><small>${cardStatus(current)} <span id="review-clock"></span></small>${visibilityButton(current)}</header>
     <h3>${escapeHTML(current.title)}</h3>
     ${current.prompt ? `<p class="intro">${escapeHTML(current.prompt)}</p>` : ""}
@@ -279,11 +284,13 @@ function renderPlan() {
     <div class="metrics">
       <div>
         <div class="progress-line"><label for="daily-progress">Day ${slot + 1} activities</label><span id="daily-value"></span></div>
-        <progress id="daily-progress" max="4" value="0"></progress>
+        <progress id="daily-progress" class="sr-only" max="4" value="0"></progress>
+        <div class="progress-track" aria-hidden="true"><span></span></div>
       </div>
       <div>
         <div class="progress-line"><label for="course-progress">Days completed</label><span id="course-value"></span></div>
-        <progress id="course-progress" max="${STUDY_DAYS.length}" value="0"></progress>
+        <progress id="course-progress" class="sr-only" max="${STUDY_DAYS.length}" value="0"></progress>
+        <div class="progress-track" aria-hidden="true"><span></span></div>
       </div>
     </div>
     ${state.started ? `<div class="day-line">
@@ -308,14 +315,19 @@ function renderPlan() {
   updateClocks();
 }
 
-function updateProgress() {
+function updateProgress(celebrate = false) {
   if (!$("daily-progress")) return;
   const completed = ACTIVITIES.filter(kind => dayRecord()[kind]).length;
   const days = Object.values(state.days).filter(record => ACTIVITIES.every(kind => record[kind])).length;
-  $("daily-progress").value = completed;
+  const newlyComplete = celebrate && $("daily-progress").value < ACTIVITIES.length && completed === ACTIVITIES.length;
+  for (const [id, value] of [["daily-progress", completed], ["course-progress", days]]) {
+    const progress = $(id);
+    progress.value = value;
+    progress.nextElementSibling.firstElementChild.style.transform = "scaleX(" + value / progress.max + ")";
+  }
   $("daily-value").textContent = completed + " / " + ACTIVITIES.length;
-  $("course-progress").value = days;
   $("course-value").textContent = days + " / " + STUDY_DAYS.length;
+  if (newlyComplete) celebrateDay($("daily-value"));
 }
 
 function updateClocks() {
@@ -360,7 +372,7 @@ function startTimer() {
   updateClocks();
 }
 
-function startReview() {
+function startReview(pointer) {
   const limit = sessionDeadline();
   const now = Date.now();
   if ((limit !== null && limit <= now) || (reviewDeadline() !== null && reviewDeadline() <= now)) return;
@@ -380,6 +392,7 @@ function startReview() {
   if (!round.queue.length) finishReview(false);
   else {
     renderReview();
+    if (pointer) enterCard(0);
     document.querySelector('[data-action="reveal"]')?.focus({ preventScroll: true });
   }
 }
@@ -391,14 +404,15 @@ function finishReview(timedOut) {
   if (state.started && finished && (!timedOut || reviewed > 0)) {
     updateDay({ review: true });
     if ($("plan").querySelector('[data-activity="review"]')) $("plan").querySelector('[data-activity="review"]').checked = true;
-    updateProgress();
+    updateProgress(true);
   }
   $("announcement").textContent = timedOut ? "Review time is up. Remaining cards stay due." : "Review complete.";
   renderReview();
 }
 
-function rateCard(correct) {
+function rateCard(correct, pointer = false) {
   if (!round?.revealed || Date.now() >= round.ends) return;
+  const outgoing = pointer && !reduceMotion.matches ? captureCard() : null;
   const card = round.queue.shift();
   const newBox = correct ? Math.min((state.prog[card.id]?.box ?? 0) + 1, INTERVALS.length - 1) : 0;
   state.prog[card.id] = { box: newBox, due: dueDate(INTERVALS[newBox]) };
@@ -417,6 +431,100 @@ function rateCard(correct) {
     finishReview(false);
     document.querySelector('[data-action="review"]')?.focus({ preventScroll: true });
   }
+  if (outgoing) {
+    const direction = correct ? 1 : -1;
+    leaveCard(outgoing, direction);
+    enterCard(-direction);
+  }
+}
+
+function revealCard(pointer) {
+  if (!round || round.revealed || Date.now() >= round.ends) return;
+  const activeRound = round;
+  const card = document.querySelector(".flashcard");
+  const flip = pointer && !reduceMotion.matches && card?.animate;
+  round.revealed = true;
+
+  function showAnswer() {
+    if (round !== activeRound || !card?.isConnected) return;
+    renderReview();
+    document.querySelector('[data-action="good"]')?.focus({ preventScroll: true });
+    if (flip) {
+      document.querySelector(".flashcard")?.animate([
+        { transform: "perspective(1400px) rotateY(-90deg)" },
+        { transform: "perspective(1400px) rotateY(0)" }
+      ], { duration: 230, easing: glassSpring });
+    }
+  }
+
+  if (flip) {
+    const outgoing = card.animate([
+      { transform: getComputedStyle(card).transform },
+      { transform: "perspective(1400px) rotateY(90deg)" }
+    ], { duration: 115, easing: "ease-in-out", fill: "forwards" });
+    outgoing.onfinish = showAnswer;
+  } else {
+    showAnswer();
+  }
+}
+
+function enterCard(direction) {
+  const card = document.querySelector(".flashcard:not(.card-exit)");
+  if (reduceMotion.matches || !card?.animate) return;
+  card.animate([
+    { transform: `translate(${direction * 26}px, ${direction ? 0 : 10}px) scale(.95)`, opacity: 0 },
+    { transform: "none", opacity: 1 }
+  ], { duration: 300, easing: glassSpring });
+}
+
+function captureCard() {
+  const card = document.querySelector(".flashcard:not(.card-exit)");
+  if (!card?.animate) return null;
+  const copy = card.cloneNode(true);
+  copy.classList.add("card-exit");
+  copy.querySelector("#review-clock")?.removeAttribute("id");
+  return { copy, top: card.offsetTop, height: card.offsetHeight, transform: getComputedStyle(card).transform };
+}
+
+function leaveCard({ copy, top, height, transform }, direction) {
+  const flight = document.createElement("div");
+  flight.className = "card-flight";
+  flight.inert = true;
+  flight.setAttribute("aria-hidden", "true");
+  flight.style.top = top + "px";
+  flight.style.height = height + 12 + "px";
+  flight.append(copy);
+  $("review")?.append(flight);
+  const animation = copy.animate([
+    { transform, opacity: 1 },
+    { transform: `translateX(${direction * 100}%) rotate(${direction * 12}deg)`, opacity: 0 }
+  ], { duration: 215, easing: easeOut, fill: "forwards" });
+  animation.onfinish = () => flight.remove();
+}
+
+function celebrateDay(anchor) {
+  if (reduceMotion.matches || !anchor.animate) return;
+  const rect = anchor.getBoundingClientRect();
+  if (!rect.width) return;
+  const layer = document.createElement("div");
+  layer.className = "confetti";
+  layer.setAttribute("aria-hidden", "true");
+  document.body.append(layer);
+  const colors = ["#0a7279", "#3346c9", "#ffb199", "#7fdcd3", "#ffd166", "#aab5ff"];
+  const animations = [];
+  for (let i = 0; i < 18; i++) {
+    const piece = document.createElement("i");
+    const x = (i / 17 - .5) * 235;
+    const y = 30 + Math.random() * 65;
+    Object.assign(piece.style, { left: rect.x + rect.width / 2 + "px", top: rect.y + "px", background: colors[i % colors.length] });
+    layer.append(piece);
+    animations.push(piece.animate([
+      { transform: "translate(0, 0) scale(.9)", opacity: 1 },
+      { transform: `translate(${x * .6}px, ${-y}px) rotate(${x}deg)`, opacity: 1, offset: .42 },
+      { transform: `translate(${x}px, ${y}px) rotate(${x * 2}deg)`, opacity: 0 }
+    ], { duration: 740 + Math.random() * 220, easing: easeOut, fill: "forwards" }).finished);
+  }
+  Promise.allSettled(animations).then(() => layer.remove());
 }
 
 document.addEventListener("click", event => {
@@ -424,12 +532,18 @@ document.addEventListener("click", event => {
   if (!button) return;
   const { task, criterion, action, visibility } = button.dataset;
   if (button.dataset.section) {
+    if (section === button.dataset.section) return;
     section = button.dataset.section;
     for (const tab of document.querySelectorAll(".main-nav button")) tab.setAttribute("aria-pressed", tab === button);
     $("main").dataset.section = section;
     renderPicker();
     renderSelection();
     renderPlan();
+    if (event.detail && !reduceMotion.matches) {
+      for (const panel of document.querySelectorAll("#main .panel")) {
+        if (panel.offsetWidth) panel.animate?.([{ opacity: 0, transform: "translateY(9px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: easeOut });
+      }
+    }
   } else if (task) {
     selectFocus(task, picks[section].task === task ? picks[section].criterion : undefined, `[data-task="${task}"]`);
   } else if (criterion) {
@@ -459,22 +573,93 @@ document.addEventListener("click", event => {
     selectFocus(day.task, day.criterion, `[data-criterion="${day.criterion}"]`);
     if (action === "daily-review") {
       startTimer();
-      startReview();
+      startReview(event.detail > 0);
       $("review").scrollIntoView({ block: "nearest" });
     }
   } else if (action === "start-timer") {
     startTimer();
   } else if (action === "review") {
     if (state.started) startTimer();
-    startReview();
-  } else if (action === "reveal" && round) {
-    round.revealed = true;
-    renderReview();
-    document.querySelector('[data-action="good"]')?.focus({ preventScroll: true });
+    startReview(event.detail > 0);
+  } else if (action === "reveal") {
+    revealCard(event.detail > 0);
   } else if (action === "again" || action === "good") {
-    rateCard(action === "good");
+    rateCard(action === "good", event.detail > 0);
   }
 });
+
+let litSurface;
+let lightFrame;
+document.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || !mouseGlass.matches) return;
+  const surface = event.target.closest(".flashcard:not(.card-exit), .panel");
+  if (surface !== litSurface) {
+    litSurface?.removeAttribute("data-lit");
+    litSurface = surface;
+  }
+  cancelAnimationFrame(lightFrame);
+  if (!surface) return;
+  lightFrame = requestAnimationFrame(() => {
+    const rect = surface.getBoundingClientRect();
+    if (!rect.width) return;
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    surface.style.setProperty("--light-x", x + "px");
+    surface.style.setProperty("--light-y", y + "px");
+    if (surface.matches(".flashcard") && !reduceMotion.matches) {
+      surface.style.setProperty("--tilt-x", (0.5 - y / rect.height) * 6 + "deg");
+      surface.style.setProperty("--tilt-y", (x / rect.width - 0.5) * 8 + "deg");
+    }
+    surface.setAttribute("data-lit", "");
+  });
+}, { passive: true });
+
+document.addEventListener("pointerout", event => {
+  if (event.relatedTarget) return;
+  cancelAnimationFrame(lightFrame);
+  litSurface?.removeAttribute("data-lit");
+  litSurface = null;
+}, { passive: true });
+
+let swipe;
+document.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "touch" || !event.isPrimary || event.target.closest("button, a")) return;
+  const card = event.target.closest('.flashcard[data-face="back"]');
+  if (card) swipe = { card, id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dragging: false };
+});
+
+document.addEventListener("pointermove", event => {
+  if (!swipe || event.pointerId !== swipe.id) return;
+  const dx = event.clientX - swipe.x;
+  const dy = event.clientY - swipe.y;
+  if (!swipe.dragging) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) swipe = null;
+    if (!swipe || Math.abs(dx) < 12) return;
+    swipe.dragging = true;
+    swipe.card.setPointerCapture(event.pointerId);
+    swipe.card.dataset.dragging = "";
+  }
+  swipe.dx = dx;
+  if (!reduceMotion.matches) {
+    swipe.card.style.transform = `translateX(${dx}px) rotate(${dx * .055}deg)`;
+  }
+  swipe.card.dataset.swipe = Math.abs(dx) < 36 ? "" : dx > 0 ? "good" : "again";
+}, { passive: true });
+
+function endSwipe(event) {
+  if (!swipe || event.pointerId !== swipe.id) return;
+  const { card, dx, dragging } = swipe;
+  swipe = null;
+  if (card.isConnected && dragging && event.type === "pointerup" && Math.abs(dx) >= 80) {
+    rateCard(dx > 0, true);
+  }
+  delete card.dataset.dragging;
+  delete card.dataset.swipe;
+  card.style.transform = "";
+}
+
+document.addEventListener("pointerup", endSwipe);
+document.addEventListener("pointercancel", endSwipe);
 
 document.addEventListener("change", event => {
   const input = event.target;
@@ -490,7 +675,7 @@ document.addEventListener("change", event => {
     $("day-picker").focus({ preventScroll: true });
   } else if (input.dataset.activity) {
     updateDay({ [input.dataset.activity]: input.checked });
-    updateProgress();
+    updateProgress(true);
   }
 });
 
