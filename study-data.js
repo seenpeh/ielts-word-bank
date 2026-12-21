@@ -4,7 +4,7 @@ const TASKS = {
 };
 
 const CRITERIA = {
-  task: { t1: "Task Achievement", t2: "Task Response" },
+  task: "Task Achievement",
   cohesion: "Coherence and Cohesion",
   lexical: "Lexical Resource",
   grammar: "Grammatical Range and Accuracy"
@@ -18,7 +18,6 @@ const GUIDANCE = {
     grammar: "Practise comparative clauses, relative clauses and passive process descriptions. Match the tense to the dates or stages shown."
   },
   t2: {
-    task: "Underline every instruction in the prompt. Give a clear position, develop it with reasons and examples, and check that each paragraph answers the question.",
     cohesion: "Build each paragraph around one point. Use additions, contrasts and references such as additionally, nevertheless and this approach to show how ideas connect.",
     lexical: "Practise precise collocations for familiar topics, such as proficient in, mitigate the impact of and a viable alternative to.",
     grammar: "Practise conditional sentences, concessive clauses, inversion and reduced clauses. Use the structure that makes the relationship between your ideas clear."
@@ -33,12 +32,6 @@ const SKILL_CARDS = [
   ["select-figures", ["t1"], "task", "Support a comparison with data", "Train 50%, bus 30%, walking 12%, cycling 8%. Which figures best support the claim that rail was the dominant mode?", "Use the rail figure and the next highest mode as a useful comparison.", "Rail accounted for half of all journeys, 20 percentage points more than bus travel."],
   ["check-units", ["t1"], "task", "Check units and labels", "A graph shows trips rising from 1.2 to 1.8 million. Does that show 1.8 million passengers?", "Keep the unit and the measure used in the visual. A person can make several trips.", "The number of trips increased by 600,000, from 1.2 million to 1.8 million."],
   ["avoid-speculation", ["t1"], "task", "Report what the visual shows", "A chart shows car use falling as rail use rises. Can you conclude that a new rail line caused this?", "The chart shows two changes. Report a cause only if the information supplied establishes one.", "Rail use increased over the period, while car use declined."],
-  ["both-views", ["t2"], "task", "Answer every instruction", "The prompt says: Discuss both views and give your opinion. Which three jobs must your response do?", "Explain the case for each view and state your own judgement clearly.", "For free public transport, examine affordability, examine funding, then explain which argument carries more weight."],
-  ["specific-position", ["t2"], "task", "State a precise position", "The prompt asks if governments should ban cars in city centres. How could you express partial agreement?", "State both the scope of your agreement and its main qualification.", "I support restrictions in busy shopping streets, although residents and emergency services should retain access."],
-  ["develop-reason", ["t2"], "task", "Develop a reason", "You claim cheaper buses could reduce car use. What should the next sentence add?", "Explain the mechanism. A relevant example can then show how it works.", "Lower fares make buses a practical option for commuters who currently drive because the combined cost of tickets is too high."],
-  ["weigh-sides", ["t2"], "task", "Explain which side outweighs the other", "Tourism creates jobs and can raise rents. How can you turn that list into a judgement?", "Compare the effects using a reasoned standard such as scale, duration or who bears the cost.", "The gains can outweigh higher rents where they fund year-round jobs and local housing protections limit displacement."],
-  ["two-questions", ["t2"], "task", "Plan a two-question response", "Why do young people move to cities, and what problems does this create? What should your two paragraphs do?", "Answer both questions directly. Connect each cause or problem to the people or places affected.", "The first paragraph can explain employment opportunities. The second can examine the pressure on urban housing."],
-  ["keep-conclusion", ["t2"], "task", "Close with the same position", "Your essay supports subsidies only where alternatives are scarce. What should your conclusion say?", "Restate your qualified position in fresh words and draw together the reasons already developed.", "On balance, subsidies are most justified in areas where few other transport options exist."],
   ["group-figures", ["t1"], "cohesion", "Group figures by a clear feature", "Travel by car and rail rose, while bus travel and walking fell. How would you split the details?", "Describe the growing modes in one paragraph and the declining modes in another.", "Car and rail travel both rose. By contrast, fewer journeys were made by bus or on foot."],
   ["this-figure", ["t1"], "cohesion", "Refer back with this figure", "The share stood at 24% in 2010. Link the next value without repeating the full subject.", "Use this figure when it clearly points to one previously mentioned value.", "The share stood at 24% in 2010. This figure then rose to 31%."],
   ["contrast-pattern", ["t1", "t2"], "cohesion", "A different pattern can be seen in …", "Introduce a contrast in a new sentence and name the group that behaves differently.", "Use the pattern when describing two genuinely different results. Show the difference immediately.", "Cycling declined in the suburbs. A different pattern can be seen in the city centre, where it became more common."],
@@ -51,7 +44,6 @@ const SKILL_CARDS = [
   ["what-stands-out", ["t1"], "grammar", "What stands out is that …", "Highlight the only category to fall after 2010.", "Use a what-clause to introduce the main observation and follow is with a that-clause.", "What stands out is that domestic travel was the only category to decline after 2010."]
 ];
 
-const outcomes = new Set(["Opinion essays", "Discussion essays", "Advantages and disadvantages", "Problems and solutions", "Two-part questions", "Positive or negative development"]);
 const transitions = new Set(["Body paragraphs", "Conclusions by essay type"]);
 const processGrammar = new Set(["be transferred to", "be fed into", "once", "after", "before"]);
 const sharedLinkers = new Set(["Overall,", "however", "whereas", "conversely", "In addition,", "Additionally,", "also"]);
@@ -67,22 +59,20 @@ function classifyWord([deck, use, term]) {
   if (deck === "t1" && (["Future predictions", "Changing the grammar"].includes(use) || processGrammar.has(term))) return ["grammar", [deck]];
   if (deck === "t1" && use === "Processes") return ["cohesion", [deck]];
   if (term === "If … were introduced, …" || term === "It is high time that") return ["grammar", ["t2"]];
-  if (outcomes.has(use) || use === "Evidence and support") return ["task", [deck]];
   if (transitions.has(use) || use === "Introducing a chart") return ["cohesion", [deck]];
   return ["lexical", [deck]];
 }
 
 const STUDY_CARDS = [
   ...SKILL_CARDS.map(([key, tasks, criterion, title, prompt, meaning, example]) => ({
-    id: "skill:" + key, tasks, criterion, title, prompt, meaning, example, core: true
+    id: "skill:" + key, tasks, criterion, title, prompt, meaning, example
   })),
   ...WRITING_WORDS.map(row => {
     const [deck, use, title, ipa, meaning, persian, example, note, topic, prompt] = row;
     const [criterion, tasks] = classifyWord(row);
     return {
       id: deck + ":" + title.toLowerCase().replace(/[^a-z]+/g, "-"),
-      tasks, criterion, title, ipa, meaning, persian, example, note, topic, prompt,
-      core: use.endsWith("precision vocabulary") || deck === "grammar" || title === "Additionally,"
+      tasks, criterion, title, ipa, meaning, persian, example, note, topic, prompt
     };
   }),
   ...WRITING_PARAPHRASES.map(({ id, cat, topic, fa, groups }) => ({
@@ -119,7 +109,7 @@ const SPEAKING_MODELS = {
 // Each day has one task and criterion and a focus for each source.
 const DAY_ROWS = [
   ["t1", "task", "media", "Find where the writer compares the timing of the two peaks.", "tourism", "Underline the writer’s position in the opening.", "flow", 12, "Listen for how a candidate moves from their answer to a reason."],
-  ["t2", "task", "bricks", "Look for a clear overview. Draft one if the script’s opening leaves it unclear.", "tourism", "Check how the opening answers the question about outweighing.", "flow", 82, "Listen for how the Band 8 speaker develops a point without drifting."],
+  ["t2", "cohesion", "bricks", "Look for a clear overview. Draft one if the script’s opening leaves it unclear.", "tourism", "Trace how the introduction leads into the first body paragraph.", "flow", 82, "Listen for how the Band 8 speaker develops a point without drifting."],
   ["t1", "cohesion", "bricks", "Find the expression that moves the description from one stage to the next.", "health", "Notice how the writer introduces the other side of the argument.", "flow", 12, "Notice the signpost that tells you why an example is coming."],
   ["t2", "cohesion", "media", "Trace references to the same audience over two sentences.", "health", "Pick a paragraph and identify the claim, reason and example.", "flow", 82, "Listen for a reference to an earlier idea that helps the answer flow."],
   ["t1", "lexical", "media", "Find one expression for a high point and check it against the graph.", "tourism", "Find two different ways the writer refers to the effects of tourism.", "words", 0, "Listen for one precise phrase you could adapt when you speak."],
@@ -127,26 +117,26 @@ const DAY_ROWS = [
   ["t1", "grammar", "bricks", "Find a passive and identify which material receives the action.", "health", "Find a modal verb and explain how it changes the strength of the claim.", "grammar", 12, "Listen for a subordinate clause and identify its main clause."],
   ["t2", "grammar", "media", "Find a comparison and check that the two figures use the same units.", "health", "Find a sentence that combines two ideas and identify the connecting structure.", "grammar", 101, "Listen for how the Band 8 speaker controls a longer sentence."],
   ["t1", "task", "media", "Check which values the writer uses to support their main comparison.", "tourism", "Identify one detail that directly supports the writer’s overall judgement.", "sound", 0, "Listen for the stressed word in a comparison."],
-  ["t2", "task", "bricks", "Name the first and last stages and check them against the response.", "upbringing", "Find a supporting idea and see how far the writer develops it.", "kopi", 0, "Notice how an explanation extends beyond the initial answer."],
+  ["t2", "lexical", "bricks", "Name the first and last stages and check them against the response.", "upbringing", "Find one precise collocation the writer uses to develop an idea.", "kopi", 0, "Notice how an explanation extends beyond the initial answer."],
   ["t2", "cohesion", "media", "Check what a reference word points to in the preceding sentence.", "health", "Find where sequencers are close together. Try removing one while keeping the link clear.", "flow", 12, "Notice which linking expression contributes most to clarity."],
   ["t1", "lexical", "freight", "Find the starting and ending quantities reported for a single transport mode.", "tourism", "Find a phrase that is more precise than good or bad.", "words", 0, "Listen for a precise word replacing a more general one."],
   ["t2", "grammar", "bricks", "Find a sentence where sequence is expressed through clause structure.", "tourism", "Identify a dependent clause and the idea it qualifies.", "grammar", 101, "Listen for where a complex clause ends and the main idea resumes."],
   ["t1", "cohesion", "bricks", "Find where two stages could be joined more clearly.", "health", "Pick a transition whose meaning is contrast rather than addition.", "flow", 12, "Listen for how a contrast is introduced and resolved."],
   ["t2", "lexical", "media", "Link one trend verb to the actual shape of the line.", "health", "Find a phrase that narrows a claim to a particular group.", "words", 0, "Listen for a phrase that narrows or qualifies a claim."],
   ["t1", "grammar", "media", "Check the subject and verb of one sentence about a past trend.", "tourism", "Find a comparative structure and identify the two things compared.", "grammar", 12, "Listen for accurate tense or agreement in a longer answer."],
-  ["t2", "task", "bricks", "Find one detail that helps the reader reconstruct the whole process.", "health", "Find the view the writer considers and then rejects.", "flow", 82, "Listen for how a speaker qualifies their own position."],
+  ["t2", "cohesion", "bricks", "Find one detail that helps the reader reconstruct the whole process.", "health", "Find the view the writer considers and then rejects.", "flow", 82, "Listen for how a speaker qualifies their own position."],
   ["t2", "cohesion", "freight", "Check which transport modes the writer compares in the same paragraph.", "upbringing", "Identify the function of each body paragraph in a few words.", "monika", 0, "Listen for which sentence a supporting detail develops."],
   ["t1", "task", "media", "Read the examiner’s note about the opening. Decide what information you would add.", "health", "Check if the last paragraph is consistent with the opening.", "sound", 0, "Listen for how stress highlights important information."],
   ["t2", "grammar", "bricks", "Find what an -ing or participle phrase refers to.", "health", "Identify one structure used to present a possibility rather than a certainty.", "grammar", 101, "Listen for how verb forms distinguish possibility from fact."],
   ["t2", "lexical", "media", "Locate a countable measurement and check how the quantity is expressed.", "tourism", "Pick one noun phrase and think of a natural verb that goes with it.", "words", 0, "Listen for one natural verb–noun combination."],
   ["t1", "cohesion", "media", "Read two adjacent sentences and identify what links them.", "health", "Spot a paragraph that could be split when the subject changes.", "flow", 12, "Listen for the moment the speaker changes to a related point."],
-  ["t2", "task", "bricks", "Identify a stage the answer gives extra detail about and assess its importance.", "tourism", "Check how the answer covers both the benefits and the negative impacts.", "hendrik", 0, "Listen for a direct answer to the question before supporting detail."],
+  ["t2", "lexical", "bricks", "Identify a stage the answer gives extra detail about and assess its importance.", "tourism", "Check how the answer covers both the benefits and the negative impacts.", "hendrik", 0, "Listen for a direct answer to the question before supporting detail."],
   ["t1", "grammar", "bricks", "Find one short sequence and rewrite it using once or before.", "health", "Choose a short sentence and see if joining it to a neighbour clarifies the link.", "grammar", 12, "Listen for the relationship expressed by a connecting clause."],
   ["t2", "lexical", "freight", "Check plateaued against the line it describes. Explain why remain stable would also fit that stretch.", "tourism", "Find one word that conveys degree or scale accurately.", "words", 0, "Listen for a word that makes the degree of a claim clearer."],
   ["t2", "cohesion", "bricks", "Find where subject repetition helps the reader track the material through successive stages.", "health", "Read the examiner’s cohesion feedback and rewrite one connection in simpler language.", "flow", 82, "Listen for a reference that makes a repeated noun unnecessary."],
   ["t1", "lexical", "media", "Check the wording of one estimate against the graph.", "tourism", "Pick one well-chosen collocation and note the topic where you could reuse it.", "sound", 0, "Listen to how the speaker groups words around an important detail."],
   ["t2", "grammar", "bricks", "Choose a passive clause and rewrite it in the active voice to check who does the action.", "upbringing", "Find a complex sentence, then check clause boundaries and punctuation.", "grammar", 101, "Listen for a change of structure between neighbouring sentences."],
-  ["t2", "task", "freight", "Explain in one sentence whether the response captures the main comparison.", "tourism", "Check whether the conclusion follows from the arguments in the body.", "flow", 82, "Listen for how supporting details contribute to one overall answer."],
+  ["t2", "cohesion", "freight", "Explain in one sentence whether the response captures the main comparison.", "tourism", "Trace a phrase in the conclusion back to the body paragraph it refers to.", "flow", 82, "Listen for how supporting details contribute to one overall answer."],
   ["t2", "grammar", "bricks", "Find one sentence worth emulating and explain why its structure suits a process.", "health", "Compare one strength and one improvement from the examiner’s grammar comments.", "grammar", 101, "Choose one natural structure to practise in your own spoken answer."]
 ];
 

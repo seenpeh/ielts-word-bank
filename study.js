@@ -80,10 +80,6 @@ function updateDay(patch) {
   save();
 }
 
-function criterionName(task, criterion) {
-  return criterion === "task" ? CRITERIA.task[task] : CRITERIA[criterion];
-}
-
 function escapeHTML(value = "") {
   return String(value).replace(
     /[&<>"']/g,
@@ -139,12 +135,20 @@ function dueCount(task, criterion) {
   return matchingCards({ task, criterion }).filter((card) => state.prog[card.id]?.due <= today).length;
 }
 
-function reviewable(cards) {
+function shuffle(cards) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+
+function reviewable(cards, includeAllDue = false) {
   const today = localDate();
-  return cards
-    .filter((card) => state.prog[card.id]?.due <= today)
-    .sort((a, b) => state.prog[a.id].due.localeCompare(state.prog[b.id].due))
-    .concat(cards.filter((card) => !state.prog[card.id]).sort((a, b) => Number(!!b.core) - Number(!!a.core)));
+  const due = cards.filter((card) => state.prog[card.id]?.due <= today);
+  const fresh = cards.filter((card) => !state.prog[card.id]);
+  const limit = includeAllDue ? Math.max(12, due.length) : 12;
+  return shuffle(due).concat(shuffle(fresh)).slice(0, limit);
 }
 function renderAnswer(card) {
   return `<div class="answer">
@@ -256,13 +260,9 @@ function bar(label, n, max) {
  <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${n}" aria-valuemax="${max}"><i style="width:${(100 * n) / max}%"></i></div>`;
 }
 
-function dailyCards() {
-  // Carry overdue cards across criteria before introducing today's new material.
-  const due = STUDY_CARDS.filter(
-    (x) => !state.removed.includes(x.id) && state.prog[x.id]?.due <= localDate(),
-  );
-  const fresh = matchingCards(focus()).filter((x) => !state.prog[x.id]);
-  return reviewable([...due, ...fresh]).slice(0, Math.max(12, due.length));
+function dailyCards(replay = false) {
+  const cards = STUDY_CARDS.filter((card) => !state.removed.includes(card.id));
+  return replay ? shuffle(cards).slice(0, 12) : reviewable(cards, true);
 }
 function home() {
   const links = '<div class="row below">' +
@@ -294,7 +294,7 @@ function home() {
     ? record.run ? `${record.run.queue.length} flashcards left` : `Leitner flashcards · ${due} due · ${cards.length - due} new`
     : labels[activeStep];
   const title = `<div><div class="edition">${date} · ${TASKS[day.task].name}</div>
- <h1>${criterionName(day.task, day.criterion)}</h1><p>${info} &nbsp; · &nbsp; About ${mins} min</p></div>`;
+ <h1>${CRITERIA[day.criterion]}</h1><p>${info} &nbsp; · &nbsp; About ${mins} min</p></div>`;
   const start = button(
     "start",
     (started
@@ -372,11 +372,11 @@ function library() {
     return (
       head +
       "<h2>Choose a scoring criterion</h2>" +
-      Object.keys(CRITERIA)
+      Object.keys(GUIDANCE[task])
         .map((c) =>
           button(
             c,
-            criterionName(task, c) + " <small>" + (bank ? "›" : dueCount(task, c) + " due ›") + "</small>",
+            CRITERIA[c] + " <small>" + (bank ? "›" : dueCount(task, c) + " due ›") + "</small>",
             "choice",
           ),
         )
@@ -385,7 +385,7 @@ function library() {
   return (
     head +
     " / " +
-    button("criteria", criterionName(task, criterion)) +
+    button("criteria", CRITERIA[criterion]) +
     "<p>" +
     GUIDANCE[task][criterion] +
     "</p>" +
@@ -411,8 +411,8 @@ function begin(step, restart = false) {
     let deck = [];
     if (step === 0) {
       const cards = custom
-        ? reviewable(matchingCards(picks.practice)).slice(0, 12)
-        : record.review ? matchingCards(focus()).slice(0, 12) : dailyCards();
+        ? reviewable(matchingCards(picks.practice))
+        : dailyCards(record.review);
       deck = record.reviewDeck ?? cards.map((card) => card.id);
     }
     run = {
@@ -427,8 +427,9 @@ function begin(step, restart = false) {
     };
     if (!custom && step === 0) updateDay({ reviewDeck: deck });
   }
-  if (!run.queue.length || state.removed.includes(run.queue[0])) run.back = false;
+  const first = run.queue[0];
   run.queue = run.queue.filter((id) => byId.has(id) && !state.removed.includes(id));
+  if (run.queue[0] !== first || !run.queue.length) run.back = false;
   run.ends = Date.now() + remaining(run);
   page = "session";
   persist();
@@ -473,7 +474,7 @@ function finishPage() {
     good +
     " remembered · " +
     (n - good) +
-    " marked Again</p><br>" +
+    " marked I don’t know</p><br>" +
     (custom ? "" : bar(`${daysDone()} of ${planLength} days complete`, daysDone(), planLength)) +
     '<div class="step-controls center">' +
     (custom ? "" : button("redo", "Redo last step", "secondary")) +
@@ -547,8 +548,8 @@ function review() {
       ? title +
         answer +
         '<div class="actions">' +
-        button("again", "Again", "secondary") +
-        button("good", "Got it", "primary") +
+        button("again", "I don’t know", "secondary") +
+        button("good", "I know", "primary") +
         "</div>"
       : '<div data-go="flip">' +
         title +
@@ -670,7 +671,7 @@ function act(id) {
     pick.task = pick.criterion = null;
   } else if (id === "criteria") pick.criterion = null;
   else if (Object.hasOwn(TASKS, id)) pick.task = id;
-  else if (Object.hasOwn(CRITERIA, id)) {
+  else if (pick.task && Object.hasOwn(GUIDANCE[pick.task], id)) {
     pick.criterion = id;
     bankQuery = "";
     showRemoved = false;
