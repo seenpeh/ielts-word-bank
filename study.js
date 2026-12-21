@@ -572,7 +572,7 @@ function material(i) {
           [m, f],
           j,
         ) => `<article><b>Task ${j + 1} · Band ${m.band} · ${escapeHTML(m.title)}</b><p>${escapeHTML(f)}</p>
- <div class="links">${externalLink(m.question, "Question")}${externalLink(m.answer, "Answer & examiner notes")}</div></article>`,
+ <div class="links">${externalLink(m.question, "Question")}${externalLink(m.answer, "Typed answer")}</div></article>`,
       )
       .join("");
   return (

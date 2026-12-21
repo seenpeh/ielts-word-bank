@@ -82,18 +82,39 @@ const STUDY_CARDS = [
 ];
 
 const SAMPLE_PDF = "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf";
-const COMPUTER_SAMPLE = "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf";
-const SCORES_GUIDE = "https://s3.eu-west-2.amazonaws.com/ielts-web-static/production/Guides/ielts-scores-guide.pdf";
-const HEALTH_PROMPT = "https://ielts.inspera.com/player/?assessmentRunId=189733431&context=exam";
+const IELTS_TRANSCRIPTS = "https://ieltswritingchecker.org/official-ielts-writing-samples";
+const CAMBRIDGE_21 = "https://studylib.net/doc/28646850/cambridge-21";
 const CAMBRIDGE_FREIGHT = "https://teach-edu.org/1-line-graph-questions--ielts-past-papers-sample-papers-writing-task-1-line-graph";
+const REGIONAL_BUSINESS = "https://ieltsonlinetests.com/band-8-essay-samples/band-8-essay-sample";
+const textLink = (page, excerpt) => page + "#:~:text=" + encodeURIComponent(excerpt);
 const WRITING_MODELS = {
-  media: { title: "Radio and television audiences", band: "7", question: SAMPLE_PDF + "#page=4", answer: SAMPLE_PDF + "#page=12" },
-  bricks: { title: "How bricks are manufactured", band: "7", question: SAMPLE_PDF + "#page=5", answer: SAMPLE_PDF + "#page=14" },
-  freight: { title: "UK freight by transport mode", band: "8", question: CAMBRIDGE_FREIGHT + "#:~:text=QUESTION%20PAPER%207",
-    answer: CAMBRIDGE_FREIGHT + "#:~:text=The%20line%20graph%20illustrates%20the%20quantities%20of%20goods%20transported", source: "Cambridge IELTS 8, Test 4 via TEACH" },
-  tourism: { title: "The effects of international tourism", band: "7.5", question: SAMPLE_PDF + "#page=7", answer: SAMPLE_PDF + "#page=25" },
-  health: { title: "Future standards of health", band: "7.5", question: HEALTH_PROMPT, answer: COMPUTER_SAMPLE + "#page=5" },
-  upbringing: { title: "Upbringing and adult life", band: "8", question: SAMPLE_PDF + "#page=6", answer: SCORES_GUIDE + "#page=53" }
+  media: {
+    title: "Radio and television audiences", band: "7", question: SAMPLE_PDF + "#page=4",
+    answer: textLink(IELTS_TRANSCRIPTS, "The bold graph shows the television audiences throughout the day")
+  },
+  bricks: {
+    title: "How bricks are manufactured", band: "7", question: SAMPLE_PDF + "#page=5",
+    answer: textLink(IELTS_TRANSCRIPTS, "I am writing a report about brick manufacturing")
+  },
+  freight: {
+    title: "UK freight by transport mode", band: "8", question: textLink(CAMBRIDGE_FREIGHT, "QUESTION PAPER 7"),
+    answer: textLink(CAMBRIDGE_FREIGHT, "The line graph illustrates the quantities of goods transported")
+  },
+  housing: {
+    title: "Tall apartment blocks", band: "7",
+    question: textLink(CAMBRIDGE_21, "The best way to provide enough homes in large cities"),
+    answer: textLink(CAMBRIDGE_21, "Firstly, tall apartment blocks economize land area")
+  },
+  cinemas: {
+    title: "Theatres and cinemas in the digital age", band: "7",
+    question: textLink(CAMBRIDGE_21, "Some people say that in the digital age, theatres and cinemas are no longer"),
+    answer: textLink(CAMBRIDGE_21, "People have differing views about the significance of the theatres and cinemas")
+  },
+  regional: {
+    title: "Moving businesses to regional areas", band: "8",
+    question: textLink(REGIONAL_BUSINESS, "In some countries, governments are encouraging industries and businesses"),
+    answer: textLink(REGIONAL_BUSINESS, "With the dramatic increase in population globally")
+  }
 };
 
 const SPEAKING_MODELS = {
@@ -108,36 +129,36 @@ const SPEAKING_MODELS = {
 
 // Each day has one task and criterion and a focus for each source.
 const DAY_ROWS = [
-  ["t1", "task", "media", "Find where the writer compares the timing of the two peaks.", "tourism", "Underline the writer’s position in the opening.", "flow", 12, "Listen for how a candidate moves from their answer to a reason."],
-  ["t2", "cohesion", "bricks", "Look for a clear overview. Draft one if the script’s opening leaves it unclear.", "tourism", "Trace how the introduction leads into the first body paragraph.", "flow", 82, "Listen for how the Band 8 speaker develops a point without drifting."],
-  ["t1", "cohesion", "bricks", "Find the expression that moves the description from one stage to the next.", "health", "Notice how the writer introduces the other side of the argument.", "flow", 12, "Notice the signpost that tells you why an example is coming."],
-  ["t2", "cohesion", "media", "Trace references to the same audience over two sentences.", "health", "Pick a paragraph and identify the claim, reason and example.", "flow", 82, "Listen for a reference to an earlier idea that helps the answer flow."],
-  ["t1", "lexical", "media", "Find one expression for a high point and check it against the graph.", "tourism", "Find two different ways the writer refers to the effects of tourism.", "words", 0, "Listen for one precise phrase you could adapt when you speak."],
-  ["t2", "lexical", "bricks", "Choose a precise verb for one process stage and check what it acts on.", "tourism", "Pick one familiar word used in a precise collocation.", "words", 0, "Listen for how a speaker expresses a specific meaning with a short phrase."],
-  ["t1", "grammar", "bricks", "Find a passive and identify which material receives the action.", "health", "Find a modal verb and explain how it changes the strength of the claim.", "grammar", 12, "Listen for a subordinate clause and identify its main clause."],
-  ["t2", "grammar", "media", "Find a comparison and check that the two figures use the same units.", "health", "Find a sentence that combines two ideas and identify the connecting structure.", "grammar", 101, "Listen for how the Band 8 speaker controls a longer sentence."],
-  ["t1", "task", "media", "Check which values the writer uses to support their main comparison.", "tourism", "Identify one detail that directly supports the writer’s overall judgement.", "sound", 0, "Listen for the stressed word in a comparison."],
-  ["t2", "lexical", "bricks", "Name the first and last stages and check them against the response.", "upbringing", "Find one precise collocation the writer uses to develop an idea.", "kopi", 0, "Notice how an explanation extends beyond the initial answer."],
-  ["t2", "cohesion", "media", "Check what a reference word points to in the preceding sentence.", "health", "Find where sequencers are close together. Try removing one while keeping the link clear.", "flow", 12, "Notice which linking expression contributes most to clarity."],
-  ["t1", "lexical", "freight", "Find the starting and ending quantities reported for a single transport mode.", "tourism", "Find a phrase that is more precise than good or bad.", "words", 0, "Listen for a precise word replacing a more general one."],
-  ["t2", "grammar", "bricks", "Find a sentence where sequence is expressed through clause structure.", "tourism", "Identify a dependent clause and the idea it qualifies.", "grammar", 101, "Listen for where a complex clause ends and the main idea resumes."],
-  ["t1", "cohesion", "bricks", "Find where two stages could be joined more clearly.", "health", "Pick a transition whose meaning is contrast rather than addition.", "flow", 12, "Listen for how a contrast is introduced and resolved."],
-  ["t2", "lexical", "media", "Link one trend verb to the actual shape of the line.", "health", "Find a phrase that narrows a claim to a particular group.", "words", 0, "Listen for a phrase that narrows or qualifies a claim."],
-  ["t1", "grammar", "media", "Check the subject and verb of one sentence about a past trend.", "tourism", "Find a comparative structure and identify the two things compared.", "grammar", 12, "Listen for accurate tense or agreement in a longer answer."],
-  ["t2", "cohesion", "bricks", "Find one detail that helps the reader reconstruct the whole process.", "health", "Find the view the writer considers and then rejects.", "flow", 82, "Listen for how a speaker qualifies their own position."],
-  ["t2", "cohesion", "freight", "Check which transport modes the writer compares in the same paragraph.", "upbringing", "Identify the function of each body paragraph in a few words.", "monika", 0, "Listen for which sentence a supporting detail develops."],
-  ["t1", "task", "media", "Read the examiner’s note about the opening. Decide what information you would add.", "health", "Check if the last paragraph is consistent with the opening.", "sound", 0, "Listen for how stress highlights important information."],
-  ["t2", "grammar", "bricks", "Find what an -ing or participle phrase refers to.", "health", "Identify one structure used to present a possibility rather than a certainty.", "grammar", 101, "Listen for how verb forms distinguish possibility from fact."],
-  ["t2", "lexical", "media", "Locate a countable measurement and check how the quantity is expressed.", "tourism", "Pick one noun phrase and think of a natural verb that goes with it.", "words", 0, "Listen for one natural verb–noun combination."],
-  ["t1", "cohesion", "media", "Read two adjacent sentences and identify what links them.", "health", "Spot a paragraph that could be split when the subject changes.", "flow", 12, "Listen for the moment the speaker changes to a related point."],
-  ["t2", "lexical", "bricks", "Identify a stage the answer gives extra detail about and assess its importance.", "tourism", "Check how the answer covers both the benefits and the negative impacts.", "hendrik", 0, "Listen for a direct answer to the question before supporting detail."],
-  ["t1", "grammar", "bricks", "Find one short sequence and rewrite it using once or before.", "health", "Choose a short sentence and see if joining it to a neighbour clarifies the link.", "grammar", 12, "Listen for the relationship expressed by a connecting clause."],
-  ["t2", "lexical", "freight", "Check plateaued against the line it describes. Explain why remain stable would also fit that stretch.", "tourism", "Find one word that conveys degree or scale accurately.", "words", 0, "Listen for a word that makes the degree of a claim clearer."],
-  ["t2", "cohesion", "bricks", "Find where subject repetition helps the reader track the material through successive stages.", "health", "Read the examiner’s cohesion feedback and rewrite one connection in simpler language.", "flow", 82, "Listen for a reference that makes a repeated noun unnecessary."],
-  ["t1", "lexical", "media", "Check the wording of one estimate against the graph.", "tourism", "Pick one well-chosen collocation and note the topic where you could reuse it.", "sound", 0, "Listen to how the speaker groups words around an important detail."],
-  ["t2", "grammar", "bricks", "Choose a passive clause and rewrite it in the active voice to check who does the action.", "upbringing", "Find a complex sentence, then check clause boundaries and punctuation.", "grammar", 101, "Listen for a change of structure between neighbouring sentences."],
-  ["t2", "cohesion", "freight", "Explain in one sentence whether the response captures the main comparison.", "tourism", "Trace a phrase in the conclusion back to the body paragraph it refers to.", "flow", 82, "Listen for how supporting details contribute to one overall answer."],
-  ["t2", "grammar", "bricks", "Find one sentence worth emulating and explain why its structure suits a process.", "health", "Compare one strength and one improvement from the examiner’s grammar comments.", "grammar", 101, "Choose one natural structure to practise in your own spoken answer."]
+  ["t1", "task", "media", "Find where the writer compares the timing of the two peaks.", "housing", "Identify the writer’s position from the first body paragraph and compare it with the conclusion.", "flow", 12, "Listen for how a candidate moves from their answer to a reason."],
+  ["t2", "cohesion", "bricks", "Look for a clear overview. Draft one if the script’s opening leaves it unclear.", "housing", "Trace how the writer moves from efficient land use to the cost of housing.", "flow", 82, "Listen for how the Band 8 speaker develops a point without drifting."],
+  ["t1", "cohesion", "bricks", "Find the expression that moves the description from one stage to the next.", "cinemas", "Notice how the writer introduces the other side of the argument.", "flow", 12, "Notice the signpost that tells you why an example is coming."],
+  ["t2", "cohesion", "media", "Trace references to the same audience over two sentences.", "cinemas", "Pick a paragraph and identify the claim, reason and example.", "flow", 82, "Listen for a reference to an earlier idea that helps the answer flow."],
+  ["t1", "lexical", "media", "Find one expression for a high point and check it against the graph.", "housing", "Find two expressions the writer uses to describe housing costs.", "words", 0, "Listen for one precise phrase you could adapt when you speak."],
+  ["t2", "lexical", "bricks", "Choose a precise verb for one process stage and check what it acts on.", "housing", "Pick one familiar word used in a precise collocation.", "words", 0, "Listen for how a speaker expresses a specific meaning with a short phrase."],
+  ["t1", "grammar", "bricks", "Find a passive and identify which material receives the action.", "cinemas", "Find a modal verb and explain how it changes the strength of the claim.", "grammar", 12, "Listen for a subordinate clause and identify its main clause."],
+  ["t2", "grammar", "media", "Find a comparison and check that the two figures use the same units.", "cinemas", "Find a sentence that combines two ideas and identify the connecting structure.", "grammar", 101, "Listen for how the Band 8 speaker controls a longer sentence."],
+  ["t1", "task", "media", "Check which values the writer uses to support their main comparison.", "housing", "Identify one detail that directly supports the writer’s overall judgement.", "sound", 0, "Listen for the stressed word in a comparison."],
+  ["t2", "lexical", "bricks", "Name the first and last stages and check them against the response.", "regional", "Find one precise collocation the writer uses to develop an idea.", "kopi", 0, "Notice how an explanation extends beyond the initial answer."],
+  ["t2", "cohesion", "media", "Check what a reference word points to in the preceding sentence.", "cinemas", "Find two contrast markers used close together. Decide whether both are needed.", "flow", 12, "Notice which linking expression contributes most to clarity."],
+  ["t1", "lexical", "freight", "Find the starting and ending quantities reported for a single transport mode.", "housing", "Find a phrase that describes how many homes can fit into the same area.", "words", 0, "Listen for a precise word replacing a more general one."],
+  ["t2", "grammar", "bricks", "Find a sentence where sequence is expressed through clause structure.", "housing", "Identify a dependent clause and the idea it qualifies.", "grammar", 101, "Listen for where a complex clause ends and the main idea resumes."],
+  ["t1", "cohesion", "bricks", "Find where two stages could be joined more clearly.", "cinemas", "Pick a transition whose meaning is contrast rather than addition.", "flow", 12, "Listen for how a contrast is introduced and resolved."],
+  ["t2", "lexical", "media", "Link one trend verb to the actual shape of the line.", "cinemas", "Find a phrase that limits an argument to a particular type of viewer.", "words", 0, "Listen for a phrase that narrows or qualifies a claim."],
+  ["t1", "grammar", "media", "Check the subject and verb of one sentence about a past trend.", "housing", "Find a comparative structure and identify the two things compared.", "grammar", 12, "Listen for accurate tense or agreement in a longer answer."],
+  ["t2", "cohesion", "bricks", "Find one detail that helps the reader reconstruct the whole process.", "cinemas", "Find the view the writer considers and then rejects.", "flow", 82, "Listen for how a speaker qualifies their own position."],
+  ["t2", "cohesion", "freight", "Check which transport modes the writer compares in the same paragraph.", "regional", "Identify the function of each body paragraph in a few words.", "monika", 0, "Listen for which sentence a supporting detail develops."],
+  ["t1", "task", "media", "Read the examiner’s note about the opening. Decide what information you would add.", "cinemas", "Check if the last paragraph is consistent with the opening.", "sound", 0, "Listen for how stress highlights important information."],
+  ["t2", "grammar", "bricks", "Find what an -ing or participle phrase refers to.", "cinemas", "Identify one structure used to present a possibility rather than a certainty.", "grammar", 101, "Listen for how verb forms distinguish possibility from fact."],
+  ["t2", "lexical", "media", "Locate a countable measurement and check how the quantity is expressed.", "housing", "Pick one noun phrase and think of a natural verb that goes with it.", "words", 0, "Listen for one natural verb–noun combination."],
+  ["t1", "cohesion", "media", "Read two adjacent sentences and identify what links them.", "cinemas", "Spot a paragraph that could be split when the subject changes.", "flow", 12, "Listen for the moment the speaker changes to a related point."],
+  ["t2", "lexical", "bricks", "Identify a stage the answer gives extra detail about and assess its importance.", "housing", "Check how the answer covers both the benefits and the negative impacts.", "hendrik", 0, "Listen for a direct answer to the question before supporting detail."],
+  ["t1", "grammar", "bricks", "Find one short sequence and rewrite it using once or before.", "cinemas", "Choose a short sentence and see if joining it to a neighbour clarifies the link.", "grammar", 12, "Listen for the relationship expressed by a connecting clause."],
+  ["t2", "lexical", "freight", "Check plateaued against the line it describes. Explain why remain stable would also fit that stretch.", "housing", "Find one word that conveys degree or scale accurately.", "words", 0, "Listen for a word that makes the degree of a claim clearer."],
+  ["t2", "cohesion", "bricks", "Find where subject repetition helps the reader track the material through successive stages.", "cinemas", "Read the examiner’s cohesion feedback and explain why two paragraphs could be joined.", "flow", 82, "Listen for a reference that makes a repeated noun unnecessary."],
+  ["t1", "lexical", "media", "Check the wording of one estimate against the graph.", "housing", "Pick one well-chosen collocation and note the topic where you could reuse it.", "sound", 0, "Listen to how the speaker groups words around an important detail."],
+  ["t2", "grammar", "bricks", "Choose a passive clause and rewrite it in the active voice to check who does the action.", "regional", "Find a complex sentence, then check clause boundaries and punctuation.", "grammar", 101, "Listen for a change of structure between neighbouring sentences."],
+  ["t2", "cohesion", "freight", "Explain in one sentence whether the response captures the main comparison.", "housing", "Trace a phrase in the conclusion back to the body paragraph it refers to.", "flow", 82, "Listen for how supporting details contribute to one overall answer."],
+  ["t2", "grammar", "bricks", "Find one sentence worth emulating and explain why its structure suits a process.", "cinemas", "Compare one strength and one improvement from the examiner’s grammar comments.", "grammar", 101, "Choose one natural structure to practise in your own spoken answer."]
 ];
 
 const PLAN_START = "2026-12-21";
