@@ -584,6 +584,15 @@ body.reviewing #stage {
   overflow-wrap: anywhere;
   touch-action: pan-y;
 }
+.flashcard-category {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
+.flashcard-category svg {
+  flex-shrink: 0;
+}
 .study-space h2 {
   font-size: clamp(32px, 6vw, 56px);
   font-weight: 660;

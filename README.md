@@ -11,4 +11,4 @@ A browser-based study tool for IELTS Academic Writing. The live site is publishe
 
 The site has no build step. Open `index.html` in a browser. Review history, removed cards and session progress are stored locally in that browser. The sample links open external IELTS resources and YouTube.
 
-Flashcards show their scoring criterion and which tasks they cover. Select the IELTS Writing logo to return home. **Reset day** clears the selected day’s session progress and keeps your Leitner review history.
+Flashcards show their card type with an icon, their scoring criterion and the tasks they cover. Use **Previous card** to revisit a rated card during the current review. Select the IELTS Writing logo to return home. **Reset day** clears the selected day’s session progress and keeps your Leitner review history.

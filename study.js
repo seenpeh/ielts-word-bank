@@ -231,16 +231,16 @@ function celebrateDay(anchor) {
   }
   Promise.allSettled(animations).then(() => layer.remove());
 }
-const paths = [
-  "M3 5h7l2 2 2-2h7v15h-7l-2 2-2-2H3z M12 7v15",
-  "M4 8h12v13H4z M8 4h12v13",
-  "M4 20l1-5L17 3l4 4L9 19z M14 6l4 4",
-  "M5 4l15 8-15 8z",
-];
-const icon = (i, size = 21) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${paths[i]}"/></svg>`;
+const iconPaths = {
+  lexical: "M3 5h7l2 2 2-2h7v15h-7l-2 2-2-2H3z M12 7v15",
+  grammar: "M4 5h16M4 10h12M4 15h6m4 3 2 2 4-5",
+  cohesion: "m10 13 4-4m-6 2-2 2a3.5 3.5 0 0 0 5 5l2-2m-2-8 2-2a3.5 3.5 0 0 1 5 5l-2 2",
+  rewrite: "M4 20l1-5L17 3l4 4L9 19z M14 6l4 4",
+};
+const icon = (name, size = 21) =>
+  `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[name]}"/></svg>`;
 const button = (id, text, cls = "link") => `<button data-go="${id}" class="${cls}">${text}</button>`;
-const deck = `<div class="deck"><i></i><i></i><i>${icon(2, 45)}</i></div>`;
+const deck = `<div class="deck"><i></i><i></i><i>${icon("rewrite", 45)}</i></div>`;
 const labels = ["Leitner flashcards", "Read two Writing examples", "Speaking example"];
 const minutes = [4, 4, 3];
 const nextLabels = ["Continue to Writing examples", "Continue to Speaking", "Finish session"];
@@ -248,6 +248,7 @@ const byId = new Map(STUDY_CARDS.map((x) => [x.id, x]));
 let page = "home",
   custom = false,
   run = null;
+let reviewOffset = 0;
 const complete = (record) => ACTIVITIES.every((key) => record?.[key]);
 const daysDone = () => STUDY_DAYS.filter((day) => complete(state.days[day.progressKey])).length;
 const focus = () => STUDY_DAYS[viewedDay()];
@@ -267,7 +268,7 @@ function dailyCards(replay = false) {
 function home() {
   const links = '<div class="row below">' +
     button("custom", "Custom practice") +
-    button("calendar", "Practice calendar ↗") +
+    button("calendar", dayOverride === null ? "Practice calendar ↗" : "‹ Back to calendar") +
     "</div>";
   const day = focus();
   const completed = daysDone();
@@ -351,13 +352,13 @@ function calendar() {
     return `<button data-day="${i}" aria-label="${date}, day ${i + 1}${done ? ", completed" : ""}" ${isToday ? 'aria-current="date"' : ""} class="${isToday ? "today" : done ? "done" : ""}">${done ? "✓ " : ""}${date}</button>`;
   });
   return (
+    button("back-day", "‹ Back") +
     `<h2>Practice calendar</h2><p>${planDates}</p><div class="grid">` +
     days.join("") +
     "</div><p>" +
     daysDone() +
     " of " + planLength + " days complete</p>" +
-    reviewStats() +
-    button("home", currentDay() === -1 ? "Back to practice" : "Back to today")
+    reviewStats()
   );
 }
 function library() {
@@ -365,16 +366,15 @@ function library() {
     { task, criterion } = bank ? picks.bank : picks.practice;
   if (!task)
     return (
-      "<h2>Choose a task</h2>" +
+      button("back-day", "‹ Back") + "<h2>Choose a task</h2>" +
       Object.entries(TASKS)
         .map(([t, x]) => button(t, x.name + " · " + x.description + " <span>›</span>", "choice"))
         .join("")
     );
-  const head = button("tasks", "‹ " + TASKS[task].name);
   if (!criterion)
     return (
-      head +
-      "<h2>Choose a scoring criterion</h2>" +
+      button("tasks", "‹ Back") +
+      `<h2>${TASKS[task].name} scoring criteria</h2>` +
       Object.keys(GUIDANCE[task])
         .map((c) =>
           button(
@@ -386,9 +386,8 @@ function library() {
         .join("")
     );
   return (
-    head +
-    " / " +
-    button("criteria", CRITERIA[criterion]) +
+    button("criteria", "‹ Back") +
+    `<h2>${TASKS[task].name} · ${CRITERIA[criterion]}</h2>` +
     "<p>" +
     GUIDANCE[task][criterion] +
     "</p>" +
@@ -406,6 +405,7 @@ function persist() {
   else save();
 }
 function begin(step, restart = false) {
+  reviewOffset = 0;
   const record = custom ? {} : dayRecord();
   step ??= custom ? 0 : record.run?.step ?? Math.max(0, stepIndex());
   const saved = record.run?.step === step ? record.run : record.pausedSteps?.[step];
@@ -432,6 +432,7 @@ function begin(step, restart = false) {
   }
   const first = run.queue[0];
   run.queue = run.queue.filter((id) => byId.has(id) && !state.removed.includes(id));
+  run.history = (run.history ?? []).filter((id) => byId.has(id) && !state.removed.includes(id));
   if (run.queue[0] !== first || !run.queue.length) run.back = false;
   run.ends = Date.now() + remaining(run);
   page = "session";
@@ -480,14 +481,16 @@ function finishPage() {
     " marked I don’t know</p><br>" +
     (custom ? "" : bar(`${daysDone()} of ${planLength} days complete`, daysDone(), planLength)) +
     '<div class="step-controls center">' +
+    button(custom ? "back-custom" : "back-day", "‹ Back") +
     (custom ? "" : button("redo", "Redo last step", "secondary")) +
     button("home", "Finish", "primary") + "</div>" +
     "</section>"
   );
 }
 function rate(correct) {
-  if (!run.back || !remaining(run)) return;
+  if (reviewOffset || !run.back || !remaining(run)) return;
   const id = run.queue.shift();
+  run.history.push(id);
   if (custom || !dayRecord().review) {
     const promoted = run.promoted ?? [];
     if (!correct || !promoted.includes(id)) {
@@ -507,17 +510,19 @@ function rate(correct) {
   if (!run.queue.length) advance();
 }
 function review() {
-  const x = byId.get(run.queue[0]);
+  const past = reviewOffset > 0;
+  const x = byId.get(past ? run.history.at(-reviewOffset) : run.queue[0]);
   if (!x)
     return (
       '<section class="panel"><h2>You’re caught up</h2><p>No new or due cards for this selection.</p><br>' +
       '<div class="step-controls">' + stepControls() +
-      (custom ? "" : button("home", "‹ Home")) +
-      button(custom ? "home" : "next", custom ? "Back to practice" : nextLabels[0], "primary") +
+      (custom ? button("back-custom", "‹ Back", "primary")
+        : button("back-day", "‹ Back") + button("next", nextLabels[0], "primary")) +
       "</div></section>"
     );
   const taskLabel = x.tasks.length > 1 ? "Task 1 &amp; Task 2" : TASKS[x.tasks[0]].name;
-  const title = `<div class="edition">${escapeHTML(CRITERIA[x.criterion])} · ${taskLabel}</div>
+  const title = `<div class="edition flashcard-category">${icon(x.groups ? "rewrite" : x.criterion, 18)}
+    <span>${escapeHTML(CRITERIA[x.criterion])} · ${taskLabel}</span></div>
     <h2 class="${x.title.length > 28 ? "long" : ""}">${escapeHTML(x.title)}</h2>`;
   const question =
     (x.prompt ? "<p>" + escapeHTML(x.prompt) + "</p>" : "") +
@@ -529,14 +534,14 @@ function review() {
     "<p><small>" +
     cardStatus(x) +
     "</small></p>" +
-    visibilityButton(x) +
+    (past ? "" : visibilityButton(x)) +
     "</details>";
   const total = run.count + run.queue.length;
   return (
     '<section class="review" aria-label="Flashcards"><div class="row">' +
     button("home", "‹ Home") +
     "<span>" +
-    (run.count + 1) +
+    (run.count + 1 - reviewOffset) +
     " of " +
     total +
     '</span><span id="clock">' +
@@ -550,7 +555,9 @@ function review() {
     '<div class="study-space ' +
     (run.back ? "back" : "") +
     '" aria-live="polite">' +
-    (run.back
+    (past
+      ? title + answer
+      : run.back
       ? title +
         answer +
         '<div class="actions">' +
@@ -564,8 +571,12 @@ function review() {
         button("flip", "Show answer", "primary") +
         "</div></div>") +
     '</div><div class="step-controls center">' +
-    stepControls() +
-    button("next", custom ? "End review" : "Skip to Writing examples →") +
+    (reviewOffset < run.history.length ? button("previous-card", "‹ Previous card") : "") +
+    (past
+      ? button("next-card", "Next card →", "secondary")
+      : (run.history.length ? "" : button(custom ? "back-custom" : "back-day", "‹ Back")) +
+        stepControls() +
+        button("next", custom ? "End review" : "Skip to Writing examples →")) +
     "</div></section>"
   );
 }
@@ -607,6 +618,7 @@ function session() {
       " · " +
       minutes[i] +
       ' minutes</p><br><div class="step-controls">' + stepControls() +
+      (i === 0 ? button(custom ? "back-custom" : "back-day", "‹ Back") : "") +
       button("home", "‹ Home") +
       (!custom && i === 0 && run.queue.length ? button("more-time", "Keep reviewing", "secondary") : "") +
       button("next", custom ? "Finish" : nextLabels[i], "primary") +
@@ -630,16 +642,15 @@ function render() {
   if (page === "session") return session();
   if (page === "finished") return finishPage();
   const bank = page === "bank";
-  const header = `<header><button type="button" class="brand" data-go="home" aria-label="IELTS Writing home"><span class="logo" aria-hidden="true">${icon(0, 24)}</span>IELTS Writing</button><nav class="main-nav"><button data-go="home" aria-pressed="${!bank}">Practice</button><button data-section="bank" data-go="bank" aria-pressed="${bank}">Word Bank</button></nav></header>`;
+  const header = `<header><button type="button" class="brand" data-go="home" aria-label="IELTS Writing home"><span class="logo" aria-hidden="true">${icon("lexical", 24)}</span>IELTS Writing</button><nav class="main-nav"><button data-go="home" aria-pressed="${!bank}">Practice</button><button data-section="bank" data-go="bank" aria-pressed="${bank}">Word Bank</button></nav></header>`;
   if (page === "home") return header + home();
   const recap = () =>
-    "<h2>" +
+    button("back-day", "‹ Back") + "<h2>" +
     formatDue(focus().date) +
     "</h2>" +
     [1, 2]
       .map((i) => "<details><summary>" + labels[i] + "</summary>" + material(i) + "</details>")
-      .join("") +
-    button("home", "Back to practice");
+      .join("");
   return (
     header +
     '<section class="panel">' +
@@ -660,7 +671,7 @@ function paint() {
 }
 function act(id) {
   const pick = page === "bank" ? picks.bank : picks.practice;
-  if (["home", "bank", "custom", "calendar", "recap"].includes(id)) {
+  if (["home", "back-day", "back-custom", "bank", "custom", "calendar", "recap"].includes(id)) {
     if (page === "session") {
       pauseRun();
       persist();
@@ -668,7 +679,8 @@ function act(id) {
     if (id === "home") dayOverride = null;
     if (id === "recap") dayOverride = viewedDay();
     if (id === "custom") picks.practice = {};
-    page = id;
+    if (id === "back-custom") picks.practice.criterion = null;
+    page = id === "back-day" ? "home" : id === "back-custom" ? "custom" : id;
   } else if (id === "start") {
     if (!focus()) return;
     dayOverride = viewedDay();
@@ -696,6 +708,8 @@ function act(id) {
   } else if (id === "redo" && !custom && (page === "session" || page === "finished")) {
     begin(run.step, true);
   } else if (page === "session") {
+    if (run.step === 0 && id === "previous-card" && reviewOffset < run.history.length) reviewOffset++;
+    if (run.step === 0 && id === "next-card" && reviewOffset) reviewOffset--;
     if (id === "more-time" && !custom && run.step === 0 && !remaining(run)) {
       run.ends = Date.now() + minutes[0] * MINUTE;
       persist();
@@ -750,7 +764,7 @@ document.addEventListener("input", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
-  if (!document.body.classList.contains("reviewing") || e.repeat || e.metaKey || e.ctrlKey || e.altKey)
+  if (reviewOffset || !document.body.classList.contains("reviewing") || e.repeat || e.metaKey || e.ctrlKey || e.altKey)
     return;
   if (!run.back && [" ", "Enter"].includes(e.key) && !e.target.closest("button")) {
     e.preventDefault();
