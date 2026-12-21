@@ -4,7 +4,6 @@ const TASKS = {
 };
 
 const CRITERIA = {
-  task: "Task Achievement",
   cohesion: "Coherence and Cohesion",
   lexical: "Lexical Resource",
   grammar: "Grammatical Range and Accuracy"
@@ -12,7 +11,6 @@ const CRITERIA = {
 
 const GUIDANCE = {
   t1: {
-    task: "Give an overview of the main patterns or stages. Group the details and use figures or labels to support the most useful comparisons.",
     cohesion: "Group similar figures or successive stages. Use links such as whereas, at the next stage and this figure where the relationship is clear.",
     lexical: "Choose the phrase that matches the visual. A figure can level off, fluctuate or remain stable, and each phrase describes a different pattern.",
     grammar: "Practise comparative clauses, relative clauses and passive process descriptions. Match the tense to the dates or stages shown."
@@ -26,12 +24,6 @@ const GUIDANCE = {
 
 // Prompts are shared across tasks where the same card is useful.
 const SKILL_CARDS = [
-  ["overview-trends", ["t1"], "task", "Select the main trends", "Sales in A rose from 20 to 50. Sales in B fell from 45 to 30. What belongs in the overview?", "Summarise the opposite movements before adding individual values.", "Overall, sales rose in A but fell in B, leaving A ahead by the end."],
-  ["overview-process", ["t1"], "task", "Summarise a process", "Clay is extracted, shaped, dried, fired and delivered. What should the overview cover?", "Identify the start and end, and group stages into meaningful phases.", "Overall, the process starts with clay extraction, followed by shaping and heat treatment, and ends with delivery."],
-  ["overview-map", ["t1"], "task", "Find the biggest changes on a map", "A car park replaces a field. A café opens beside an unchanged library. What should an overview highlight?", "Summarise the principal changes and mention an important unchanged feature when relevant.", "Overall, the site gained a car park and a café, while the library remained in place."],
-  ["select-figures", ["t1"], "task", "Support a comparison with data", "Train 50%, bus 30%, walking 12%, cycling 8%. Which figures best support the claim that rail was the dominant mode?", "Use the rail figure and the next highest mode as a useful comparison.", "Rail accounted for half of all journeys, 20 percentage points more than bus travel."],
-  ["check-units", ["t1"], "task", "Check units and labels", "A graph shows trips rising from 1.2 to 1.8 million. Does that show 1.8 million passengers?", "Keep the unit and the measure used in the visual. A person can make several trips.", "The number of trips increased by 600,000, from 1.2 million to 1.8 million."],
-  ["avoid-speculation", ["t1"], "task", "Report what the visual shows", "A chart shows car use falling as rail use rises. Can you conclude that a new rail line caused this?", "The chart shows two changes. Report a cause only if the information supplied establishes one.", "Rail use increased over the period, while car use declined."],
   ["group-figures", ["t1"], "cohesion", "Group figures by a clear feature", "Travel by car and rail rose, while bus travel and walking fell. How would you split the details?", "Describe the growing modes in one paragraph and the declining modes in another.", "Car and rail travel both rose. By contrast, fewer journeys were made by bus or on foot."],
   ["this-figure", ["t1"], "cohesion", "Refer back with this figure", "The share stood at 24% in 2010. Link the next value without repeating the full subject.", "Use this figure when it clearly points to one previously mentioned value.", "The share stood at 24% in 2010. This figure then rose to 31%."],
   ["contrast-pattern", ["t1", "t2"], "cohesion", "A different pattern can be seen in …", "Introduce a contrast in a new sentence and name the group that behaves differently.", "Use the pattern when describing two genuinely different results. Show the difference immediately.", "Cycling declined in the suburbs. A different pattern can be seen in the city centre, where it became more common."],
@@ -130,7 +122,7 @@ const SPEAKING_MODELS = {
 
 // Each day has one task and criterion and a focus for each source.
 const DAY_ROWS = [
-  ["t1", "task", "media", "Find where the writer compares the timing of the two peaks.", "migration", "Compare the position at the end of the introduction with the conclusion.", "flow", 12, "Listen for how a candidate moves from their answer to a reason."],
+  ["t1", "cohesion", "media", "Find the phrase that introduces the contrast between the two peaks.", "migration", "Compare the position at the end of the introduction with the conclusion.", "flow", 12, "Listen for how a candidate moves from their answer to a reason."],
   ["t2", "cohesion", "bricks", "Look for a clear overview. Draft one if the script’s opening leaves it unclear.", "migration", "Trace how the writer moves from reasons for migrating to the drawbacks.", "flow", 82, "Listen for how the Band 8 speaker develops a point without drifting."],
   ["t1", "cohesion", "bricks", "Find the expression that moves the description from one stage to the next.", "sports", "Notice how the writer shifts from reasons for taking part to safety measures.", "flow", 12, "Notice the signpost that tells you why an example is coming."],
   ["t2", "cohesion", "media", "Trace references to the same audience over two sentences.", "sports", "Pick a paragraph and identify the claim, reason and example.", "flow", 82, "Listen for a reference to an earlier idea that helps the answer flow."],
@@ -138,7 +130,7 @@ const DAY_ROWS = [
   ["t2", "lexical", "bricks", "Choose a precise verb for one process stage and check what it acts on.", "migration", "Pick one familiar word used in a precise collocation.", "words", 0, "Listen for how a speaker expresses a specific meaning with a short phrase."],
   ["t1", "grammar", "bricks", "Find a passive and identify which material receives the action.", "sports", "Find a modal verb and explain how it changes the strength of the claim.", "grammar", 12, "Listen for a subordinate clause and identify its main clause."],
   ["t2", "grammar", "media", "Find a comparison and check that the two figures use the same units.", "sports", "Find a sentence that combines two ideas and identify the connecting structure.", "grammar", 101, "Listen for how the Band 8 speaker controls a longer sentence."],
-  ["t1", "task", "media", "Check which values the writer uses to support their main comparison.", "migration", "Identify one detail that directly supports the writer’s overall judgement.", "sound", 0, "Listen for the stressed word in a comparison."],
+  ["t1", "lexical", "media", "Find two phrases that describe rising or falling audience figures.", "migration", "Identify one detail that directly supports the writer’s overall judgement.", "sound", 0, "Listen for the stressed word in a comparison."],
   ["t2", "lexical", "bricks", "Name the first and last stages and check them against the response.", "regional", "Find one precise collocation the writer uses to develop an idea.", "kopi", 0, "Notice how an explanation extends beyond the initial answer."],
   ["t2", "cohesion", "media", "Check what a reference word points to in the preceding sentence.", "sports", "Look at the opening of the safety paragraph and find the words that connect it to the previous discussion.", "flow", 12, "Notice which linking expression contributes most to clarity."],
   ["t1", "lexical", "freight", "Find the starting and ending quantities reported for a single transport mode.", "migration", "Find a precise expression for the cost of living or competition for jobs.", "words", 0, "Listen for a precise word replacing a more general one."],
@@ -148,7 +140,7 @@ const DAY_ROWS = [
   ["t1", "grammar", "media", "Check the subject and verb of one sentence about a past trend.", "migration", "Find a comparative structure and identify the two things compared.", "grammar", 12, "Listen for accurate tense or agreement in a longer answer."],
   ["t2", "cohesion", "bricks", "Find one detail that helps the reader reconstruct the whole process.", "sports", "Find a risk the writer recognises and the measure they propose to reduce it.", "flow", 82, "Listen for how a speaker qualifies their own position."],
   ["t2", "cohesion", "freight", "Check which transport modes the writer compares in the same paragraph.", "regional", "Identify the function of each body paragraph in a few words.", "monika", 0, "Listen for which sentence a supporting detail develops."],
-  ["t1", "task", "media", "Read the examiner’s note about the opening. Decide what information you would add.", "sports", "Check if the last paragraph is consistent with the opening.", "sound", 0, "Listen for how stress highlights important information."],
+  ["t1", "grammar", "media", "Read the examiner’s comments on verb forms and find a sentence where you would change the tense.", "sports", "Check if the last paragraph is consistent with the opening.", "sound", 0, "Listen for how stress highlights important information."],
   ["t2", "grammar", "bricks", "Find what an -ing or participle phrase refers to.", "sports", "Identify one structure used to present a possibility rather than a certainty.", "grammar", 101, "Listen for how verb forms distinguish possibility from fact."],
   ["t2", "lexical", "media", "Locate a countable measurement and check how the quantity is expressed.", "migration", "Pick one noun phrase and think of a natural verb that goes with it.", "words", 0, "Listen for one natural verb–noun combination."],
   ["t1", "cohesion", "media", "Read two adjacent sentences and identify what links them.", "sports", "Spot a paragraph that could be split when the subject changes.", "flow", 12, "Listen for the moment the speaker changes to a related point."],
