@@ -3,7 +3,7 @@
 const STORAGE_KEY = "ielts-wordbank-v1";
 const INTERVALS = [0, 1, 3, 7, 14, 30];
 const MINUTE = 60_000;
-const ACTIVITIES = ["review", "samples", "drill", "speaking"];
+const ACTIVITIES = ["review", "samples", "speaking"];
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -16,14 +16,30 @@ let showRemoved = false;
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    const days = saved.days || {};
+    if (saved.sessionSteps !== ACTIVITIES.length) {
+      // The old step 2 was the drill. Keep an in-progress Speaking step and its timer.
+      for (const record of Object.values(days)) {
+        if (record.run?.step === 2) record.run = null;
+        if (record.run?.step === 3) record.run.step = 2;
+        if (record.pausedSteps) {
+          const speaking = record.pausedSteps[3];
+          delete record.pausedSteps[2];
+          delete record.pausedSteps[3];
+          if (speaking) record.pausedSteps[2] = { ...speaking, step: 2 };
+          if (!record.run && speaking) record.run = record.pausedSteps[2];
+        }
+      }
+    }
     return {
       ...saved,
       prog: saved.prog || {},
       removed: Array.isArray(saved.removed) ? saved.removed : [],
-      days: saved.days || {},
+      days,
+      sessionSteps: ACTIVITIES.length,
     };
   } catch {
-    return { prog: {}, removed: [], days: {} };
+    return { prog: {}, removed: [], days: {}, sessionSteps: ACTIVITIES.length };
   }
 }
 
@@ -221,8 +237,9 @@ const icon = (i, size = 21) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${paths[i]}"/></svg>`;
 const button = (id, text, cls = "link") => `<button data-go="${id}" class="${cls}">${text}</button>`;
 const deck = `<div class="deck"><i></i><i></i><i>${icon(2, 45)}</i></div>`;
-const labels = ["Review flashcards", "Read two Writing examples", "Writing drill", "Speaking example"];
-const minutes = [4, 4, 4, 3];
+const labels = ["Leitner flashcards", "Read two Writing examples", "Speaking example"];
+const minutes = [4, 4, 3];
+const nextLabels = ["Continue to Writing examples", "Continue to Speaking", "Finish session"];
 const byId = new Map(STUDY_CARDS.map((x) => [x.id, x]));
 let page = "home",
   custom = false,
@@ -245,7 +262,7 @@ function dailyCards() {
     (x) => !state.removed.includes(x.id) && state.prog[x.id]?.due <= localDate(),
   );
   const fresh = matchingCards(focus()).filter((x) => !state.prog[x.id]);
-  return reviewable([...due, ...fresh]).slice(0, 12);
+  return reviewable([...due, ...fresh]).slice(0, Math.max(12, due.length));
 }
 function home() {
   const links = '<div class="row below">' +
@@ -265,15 +282,19 @@ function home() {
   const date = formatDue(day.date);
   const progress = bar(`Day ${viewedDay() + 1} of ${planLength} · ${completed} completed`, completed, planLength);
   const record = dayRecord();
+  const activeStep = record.run?.step ?? step;
   const started = step > 0 || record.run;
-  const count = record.run?.queue.length ?? dailyCards().length;
+  const cards = activeStep === 0 && !record.run ? dailyCards() : [];
+  const due = cards.filter((card) => state.prog[card.id]).length;
   const mins = done
     ? 0
-    : minutes.slice(step + 1).reduce((a, b) => a + b, 0) +
-      Math.ceil((record.run ? remaining(record.run) : minutes[step] * MINUTE) / MINUTE);
-  const info = step === 0 ? (count ? count + " cards to review" : "All caught up") : labels[step];
+    : minutes.slice(activeStep + 1).reduce((a, b) => a + b, 0) +
+      Math.ceil((record.run ? remaining(record.run) : minutes[activeStep] * MINUTE) / MINUTE);
+  const info = activeStep === 0
+    ? record.run ? `${record.run.queue.length} flashcards left` : `Leitner flashcards · ${due} due · ${cards.length - due} new`
+    : labels[activeStep];
   const title = `<div><div class="edition">${date} · ${TASKS[day.task].name}</div>
- <h1>${criterionName(day.task, day.criterion)}</h1><p>${info} &nbsp; · &nbsp; Up to ${mins} min</p></div>`;
+ <h1>${criterionName(day.task, day.criterion)}</h1><p>${info} &nbsp; · &nbsp; About ${mins} min</p></div>`;
   const start = button(
     "start",
     (started
@@ -292,9 +313,11 @@ function home() {
         " complete</h1><p>" +
         (completed === planLength
           ? `All ${planLength} days complete!`
-          : "You can revisit the examples and your draft anytime.") +
+          : "You can revisit the examples anytime.") +
         "</p><br>" +
-        button("recap", "Revisit materials", "secondary")
+        '<div class="step-controls">' +
+        button("start", record.run ? "Continue replay" : "Redo session", "primary") +
+        button("recap", "Revisit materials", "secondary") + "</div>"
       : '<div class="hero">' + title + deck + "</div>" + start) +
     "</section>" + links
   );
@@ -379,21 +402,30 @@ function persist() {
   if (!custom) updateDay({ run });
   else save();
 }
-function begin() {
-  const step = custom ? 0 : stepIndex();
-  const saved = custom ? null : dayRecord().run;
-  if (saved?.step === step) run = saved;
+function begin(step, restart = false) {
+  const record = custom ? {} : dayRecord();
+  step ??= custom ? 0 : record.run?.step ?? Math.max(0, stepIndex());
+  const saved = record.run?.step === step ? record.run : record.pausedSteps?.[step];
+  if (saved && !restart) run = saved;
   else {
-    const cards = step ? [] : custom ? reviewable(matchingCards(picks.practice)).slice(0, 12) : dailyCards();
+    let deck = [];
+    if (step === 0) {
+      const cards = custom
+        ? reviewable(matchingCards(picks.practice)).slice(0, 12)
+        : record.review ? matchingCards(focus()).slice(0, 12) : dailyCards();
+      deck = record.reviewDeck ?? cards.map((card) => card.id);
+    }
     run = {
       step,
       left: minutes[step] * MINUTE,
-      queue: cards.map((x) => x.id),
+      queue: deck.slice(),
       repeated: [],
+      promoted: saved?.promoted ?? [],
       count: 0,
       good: 0,
       back: false,
     };
+    if (!custom && step === 0) updateDay({ reviewDeck: deck });
   }
   if (!run.queue.length || state.removed.includes(run.queue[0])) run.back = false;
   run.queue = run.queue.filter((id) => byId.has(id) && !state.removed.includes(id));
@@ -401,16 +433,29 @@ function begin() {
   page = "session";
   persist();
 }
+function pauseRun() {
+  run.left = remaining(run);
+  run.ends = null;
+}
+function previousStep() {
+  pauseRun();
+  updateDay({ pausedSteps: { ...dayRecord().pausedSteps, [run.step]: run } });
+  begin(run.step - 1);
+}
 function advance() {
   const key = ACTIVITIES[run.step];
   if (!custom) {
+    const record = dayRecord();
+    const pausedSteps = { ...record.pausedSteps };
+    delete pausedSteps[run.step];
     updateDay({
       [key]: true,
       run: null,
-      ...(run.step === 0 ? { reviewed: run.count, remembered: run.good } : {}),
+      pausedSteps,
+      ...(run.step === 0 && !record.review ? { reviewed: run.count, remembered: run.good } : {}),
     });
-    if (!complete(dayRecord())) {
-      begin();
+    if (run.step < ACTIVITIES.length - 1) {
+      begin(run.step + 1);
       return;
     }
   }
@@ -430,15 +475,23 @@ function finishPage() {
     (n - good) +
     " marked Again</p><br>" +
     (custom ? "" : bar(`${daysDone()} of ${planLength} days complete`, daysDone(), planLength)) +
-    button("home", "Finish", "primary") +
+    '<div class="step-controls center">' +
+    (custom ? "" : button("redo", "Redo last step", "secondary")) +
+    button("home", "Finish", "primary") + "</div>" +
     "</section>"
   );
 }
 function rate(correct) {
   if (!run.back || !remaining(run)) return;
   const id = run.queue.shift();
-  const box = correct ? Math.min((state.prog[id]?.box ?? 0) + 1, INTERVALS.length - 1) : 0;
-  state.prog[id] = { box, due: dueDate(INTERVALS[box]) };
+  if (custom || !dayRecord().review) {
+    const promoted = run.promoted ?? [];
+    if (!correct || !promoted.includes(id)) {
+      const box = correct ? Math.min((state.prog[id]?.box ?? 0) + 1, INTERVALS.length - 1) : 0;
+      state.prog[id] = { box, due: dueDate(INTERVALS[box]) };
+      run.promoted = correct ? [...promoted, id] : promoted.filter((card) => card !== id);
+    }
+  }
   run.count++;
   if (correct) run.good++;
   else if (!run.repeated.includes(id)) {
@@ -454,8 +507,9 @@ function review() {
   if (!x)
     return (
       '<section class="panel"><h2>You’re caught up</h2><p>No new or due cards for this selection.</p><br>' +
-      button(custom ? "home" : "next", custom ? "Back to practice" : "Continue to writing", "primary") +
-      "</section>"
+      '<div class="step-controls">' + stepControls() +
+      button(custom ? "home" : "next", custom ? "Back to practice" : nextLabels[0], "primary") +
+      "</div></section>"
     );
   const title = '<h2 class="' + (x.title.length > 28 ? "long" : "") + '">' + escapeHTML(x.title) + "</h2>";
   const question =
@@ -502,8 +556,9 @@ function review() {
         '<div class="actions">' +
         button("flip", "Show answer", "primary") +
         "</div></div>") +
-    '</div><div class="center">' +
-    button("next", custom ? "End review" : "Skip to writing →") +
+    '</div><div class="step-controls center">' +
+    stepControls() +
+    button("next", custom ? "End review" : "Skip to Writing examples →") +
     "</div></section>"
   );
 }
@@ -519,14 +574,6 @@ function material(i) {
  <div class="links">${externalLink(m.question, "Question")}${externalLink(m.answer, "Answer & examiner notes")}</div></article>`,
       )
       .join("");
-  if (i === 2)
-    return (
-      "<p>" +
-      escapeHTML(day.drill) +
-      '</p><textarea id="writing-draft" aria-label="Writing draft" placeholder="Write your response here…">' +
-      escapeHTML(dayRecord().draft) +
-      "</textarea>"
-    );
   return (
     "<h2>" +
     escapeHTML(day.video.title) +
@@ -539,6 +586,11 @@ function material(i) {
     )
   );
 }
+function stepControls() {
+  if (custom) return "";
+  return (run.step > 0 ? button("previous", "‹ Previous step") : "") +
+    button("redo", "Redo step");
+}
 function session() {
   const i = run.step;
   if (!remaining(run))
@@ -547,9 +599,10 @@ function session() {
       labels[i] +
       " · " +
       minutes[i] +
-      " minutes</p><br>" +
-      button("next", custom || i === 3 ? "Finish" : "Continue to " + labels[i + 1].toLowerCase(), "primary") +
-      "</section>"
+      ' minutes</p><br><div class="step-controls">' + stepControls() +
+      (!custom && i === 0 && run.queue.length ? button("more-time", "Keep reviewing", "secondary") : "") +
+      button("next", custom ? "Finish" : nextLabels[i], "primary") +
+      "</div></section>"
     );
   if (!i) return review();
   return (
@@ -558,10 +611,10 @@ function session() {
     '<span id="clock">' +
     clockText(remaining(run)) +
     '</span></div><section class="panel session">' +
-    bar("Step " + (i + 1) + " of 4 · " + labels[i], i, 4) +
+    bar("Step " + (i + 1) + " of " + ACTIVITIES.length + " · " + labels[i], i, ACTIVITIES.length) +
     material(i) +
-    '<div class="actions">' +
-    button("next", ["", "Continue to writing", "Continue to Speaking", "Finish session"][i], "primary") +
+    '<div class="step-controls">' + stepControls() +
+    button("next", nextLabels[i], "primary") +
     "</div></section>"
   );
 }
@@ -575,7 +628,7 @@ function render() {
     "<h2>" +
     formatDue(focus().date) +
     "</h2>" +
-    [1, 2, 3]
+    [1, 2]
       .map((i) => "<details><summary>" + labels[i] + "</summary>" + material(i) + "</details>")
       .join("") +
     button("home", "Back to practice");
@@ -601,8 +654,7 @@ function act(id) {
   const pick = page === "bank" ? picks.bank : picks.practice;
   if (["home", "bank", "custom", "calendar", "recap"].includes(id)) {
     if (page === "session") {
-      run.left = remaining(run);
-      run.ends = null;
+      pauseRun();
       persist();
     }
     if (id === "home") dayOverride = null;
@@ -610,7 +662,7 @@ function act(id) {
     if (id === "custom") picks.practice = {};
     page = id;
   } else if (id === "start") {
-    if (!focus() || stepIndex() === -1) return;
+    if (!focus()) return;
     dayOverride = viewedDay();
     custom = false;
     begin();
@@ -626,7 +678,14 @@ function act(id) {
       custom = true;
       begin();
     }
+  } else if (id === "redo" && !custom && (page === "session" || page === "finished")) {
+    begin(run.step, true);
   } else if (page === "session") {
+    if (id === "more-time" && !custom && run.step === 0 && !remaining(run)) {
+      run.ends = Date.now() + minutes[0] * MINUTE;
+      persist();
+    }
+    if (id === "previous" && !custom && run.step > 0) previousStep();
     if (id === "next") advance();
     if (id === "flip") {
       run.back = true;
@@ -674,7 +733,6 @@ document.addEventListener("input", (e) => {
     bankQuery = e.target.value;
     renderBankResults();
   }
-  if (e.target.id === "writing-draft") updateDay({ draft: e.target.value });
 });
 document.addEventListener("keydown", (e) => {
   if (!document.body.classList.contains("reviewing") || e.repeat || e.metaKey || e.ctrlKey || e.altKey)

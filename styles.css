@@ -123,8 +123,7 @@ body {
 }
 button,
 input,
-select,
-textarea {
+select {
   font: inherit;
 }
 button,
@@ -140,7 +139,6 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -457,8 +455,7 @@ p {
 #stage .choice,
 article,
 details,
-input[type="search"],
-textarea {
+input[type="search"] {
   display: block;
   text-align: left;
   padding: 16px 18px;
@@ -509,7 +506,6 @@ summary {
 }
 .answer > *,
 article p,
-textarea,
 .actions,
 .links {
   margin-top: 14px;
@@ -523,10 +519,6 @@ textarea,
 mark {
   background: var(--mark);
   color: inherit;
-}
-textarea {
-  resize: vertical;
-  min-height: 155px;
 }
 body.reviewing .glass-backdrop {
   opacity: 0.24;
@@ -653,6 +645,15 @@ body.reviewing #stage {
 }
 #stage .session {
   margin-top: 22px;
+}
+.step-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.step-controls.center {
+  justify-content: center;
 }
 @media (prefers-reduced-motion: no-preference) {
   .panel {
