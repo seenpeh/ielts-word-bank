@@ -3,7 +3,6 @@
 const STORAGE_KEY = "ielts-wordbank-v1";
 const INTERVALS = [0, 1, 3, 7, 14, 30];
 const MINUTE = 60_000;
-const DAY = 86_400_000;
 const ACTIVITIES = ["review", "samples", "drill", "speaking"];
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -47,12 +46,9 @@ function dueDate(days) {
   return localDate(date);
 }
 
-function elapsedDays() {
-  return state.started ? Math.max(0, (Date.parse(localDate()) - Date.parse(state.started)) / DAY) : 0;
-}
-
 function currentDay() {
-  return Math.min(STUDY_DAYS.length - 1, elapsedDays());
+  const today = localDate();
+  return STUDY_DAYS.findIndex((day) => day.date === today);
 }
 
 function viewedDay() {
@@ -60,11 +56,11 @@ function viewedDay() {
 }
 
 function dayRecord() {
-  return state.days[viewedDay()] || {};
+  return state.days[focus().progressKey] || {};
 }
 
 function updateDay(patch) {
-  state.days[viewedDay()] = { ...dayRecord(), ...patch };
+  state.days[focus().progressKey] = { ...dayRecord(), ...patch };
   save();
 }
 
@@ -232,9 +228,11 @@ let page = "home",
   custom = false,
   run = null;
 const complete = (record) => ACTIVITIES.every((key) => record?.[key]);
-const daysDone = () => Object.values(state.days).filter(complete).length;
+const daysDone = () => STUDY_DAYS.filter((day) => complete(state.days[day.progressKey])).length;
 const focus = () => STUDY_DAYS[viewedDay()];
 const stepIndex = () => ACTIVITIES.findIndex((key) => !dayRecord()[key]);
+const planLength = STUDY_DAYS.length;
+const planDates = formatDue(PLAN_START) + " – " + formatDue(STUDY_DAYS.at(-1).date);
 
 function bar(label, n, max) {
   return `<div class="row progress"><span>${label}</span><span>${Math.round((n / max) * 100)}%</span></div>
@@ -250,10 +248,22 @@ function dailyCards() {
   return reviewable([...due, ...fresh]).slice(0, 12);
 }
 function home() {
-  const day = focus(),
-    step = stepIndex(),
-    done = step === -1;
-  const progress = bar("Day " + (viewedDay() + 1) + " of 30 · " + daysDone() + " completed", daysDone(), 30);
+  const links = '<div class="row below">' +
+    button("custom", "Custom practice") +
+    button("calendar", "Practice calendar ↗") +
+    "</div>";
+  const day = focus();
+  const completed = daysDone();
+  if (!day) {
+    const upcoming = localDate() < PLAN_START;
+    return `<section class="panel"><div class="edition">${planDates}</div>
+      <h1>${upcoming ? "Daily practice starts " + formatDue(PLAN_START) : "The practice plan has ended"}</h1>
+      <p>${upcoming ? planLength + " daily sessions" : completed + " of " + planLength + " days complete. Open the calendar to revisit any session."}</p></section>` + links;
+  }
+  const step = stepIndex();
+  const done = step === -1;
+  const date = formatDue(day.date);
+  const progress = bar(`Day ${viewedDay() + 1} of ${planLength} · ${completed} completed`, completed, planLength);
   const record = dayRecord();
   const started = step > 0 || record.run;
   const count = record.run?.queue.length ?? dailyCards().length;
@@ -262,7 +272,7 @@ function home() {
     : minutes.slice(step + 1).reduce((a, b) => a + b, 0) +
       Math.ceil((record.run ? remaining(record.run) : minutes[step] * MINUTE) / MINUTE);
   const info = step === 0 ? (count ? count + " cards to review" : "All caught up") : labels[step];
-  const title = `<div><div class="edition">${TASKS[day.task].name} · Day ${viewedDay() + 1}</div>
+  const title = `<div><div class="edition">${date} · ${TASKS[day.task].name}</div>
  <h1>${criterionName(day.task, day.criterion)}</h1><p>${info} &nbsp; · &nbsp; Up to ${mins} min</p></div>`;
   const start = button(
     "start",
@@ -277,19 +287,16 @@ function home() {
     '<section class="panel">' +
     progress +
     (done
-      ? "<h1>Day " +
-        (viewedDay() + 1) +
+      ? "<h1>" +
+        date +
         " complete</h1><p>" +
-        (daysDone() === 30
-          ? "All 30 days complete!"
+        (completed === planLength
+          ? `All ${planLength} days complete!`
           : "You can revisit the examples and your draft anytime.") +
         "</p><br>" +
-        button("recap", "Revisit today’s materials", "secondary")
+        button("recap", "Revisit materials", "secondary")
       : '<div class="hero">' + title + deck + "</div>" + start) +
-    '</section><div class="row below">' +
-    button("custom", "Custom practice") +
-    button("calendar", "30-day calendar ↗") +
-    "</div>"
+    "</section>" + links
   );
 }
 function reviewStats() {
@@ -309,19 +316,22 @@ function reviewStats() {
   return "<details><summary>Leitner progress</summary>" + boxes.join("") + "</details>";
 }
 function calendar() {
-  const days = STUDY_DAYS.map((_, i) => {
-    if (i > currentDay()) return "<span>" + (i + 1) + "</span>";
-    const done = complete(state.days[i]);
-    return `<button data-day="${i}" aria-label="Day ${i + 1}${done ? ", completed" : ""}" class="${i === currentDay() ? "today" : done ? "done" : ""}">${done ? "✓ " : ""}${i + 1}</button>`;
+  const today = localDate();
+  const days = STUDY_DAYS.map((day, i) => {
+    const date = formatDue(day.date);
+    if (day.date > today) return `<span>${date}</span>`;
+    const done = complete(state.days[day.progressKey]);
+    const isToday = day.date === today;
+    return `<button data-day="${i}" aria-label="${date}, day ${i + 1}${done ? ", completed" : ""}" ${isToday ? 'aria-current="date"' : ""} class="${isToday ? "today" : done ? "done" : ""}">${done ? "✓ " : ""}${date}</button>`;
   });
   return (
-    '<h2>30-day calendar</h2><div class="grid">' +
+    `<h2>Practice calendar</h2><p>${planDates}</p><div class="grid">` +
     days.join("") +
     "</div><p>" +
     daysDone() +
-    " days complete · Select a day to open it.</p>" +
+    " of " + planLength + " days complete</p>" +
     reviewStats() +
-    button("home", "Back to today")
+    button("home", currentDay() === -1 ? "Back to practice" : "Back to today")
   );
 }
 function library() {
@@ -411,7 +421,7 @@ function finishPage() {
   const good = custom ? run.good : dayRecord().remembered || 0;
   return (
     '<section class="panel center"><div class="edition" id="celebrate">✓ &nbsp; ' +
-    (custom ? "Practice" : "Day " + (viewedDay() + 1)) +
+    (custom ? "Practice" : formatDue(focus().date)) +
     " complete</div><h1>Well done!</h1><p>" +
     n +
     " ratings · " +
@@ -419,7 +429,7 @@ function finishPage() {
     " remembered · " +
     (n - good) +
     " marked Again</p><br>" +
-    (custom ? "" : bar(daysDone() + " of 30 days complete", daysDone(), 30)) +
+    (custom ? "" : bar(`${daysDone()} of ${planLength} days complete`, daysDone(), planLength)) +
     button("home", "Finish", "primary") +
     "</section>"
   );
@@ -562,8 +572,8 @@ function render() {
   const header = `<header><div class="brand"><span class="logo">${icon(0, 24)}</span>IELTS Writing</div><nav class="main-nav"><button data-go="home" aria-pressed="${!bank}">Practice</button><button data-section="bank" data-go="bank" aria-pressed="${bank}">Word Bank</button></nav></header>`;
   if (page === "home") return header + home();
   const recap = () =>
-    "<h2>Day " +
-    (viewedDay() + 1) +
+    "<h2>" +
+    formatDue(focus().date) +
     "</h2>" +
     [1, 2, 3]
       .map((i) => "<details><summary>" + labels[i] + "</summary>" + material(i) + "</details>")
@@ -596,10 +606,12 @@ function act(id) {
       persist();
     }
     if (id === "home") dayOverride = null;
+    if (id === "recap") dayOverride = viewedDay();
     if (id === "custom") picks.practice = {};
     page = id;
   } else if (id === "start") {
-    if (!state.started) state.started = localDate();
+    if (!focus() || stepIndex() === -1) return;
+    dayOverride = viewedDay();
     custom = false;
     begin();
   } else if (id === "tasks") {
@@ -629,7 +641,9 @@ document.addEventListener("click", (event) => {
   if (!el) return;
   const { visibility, day, go } = el.dataset;
   if (day !== undefined) {
-    dayOverride = Number(day);
+    const index = Number(day);
+    if (!STUDY_DAYS[index] || STUDY_DAYS[index].date > localDate()) return;
+    dayOverride = index;
     page = "home";
     paint();
   } else if (visibility) {
@@ -684,12 +698,12 @@ document.addEventListener("touchend", (e) => {
 });
 let today = localDate();
 setInterval(() => {
-  if (today !== localDate()) {
-    today = localDate();
-    dayOverride = null;
-    page = "home";
-    paint();
-  } else if ($("clock")) {
+  const date = localDate();
+  if (today !== date) {
+    today = date;
+    if (page === "home" || page === "calendar") return paint();
+  }
+  if ($("clock")) {
     if (!remaining(run)) paint();
     else $("clock").textContent = clockText(remaining(run));
   }

@@ -150,7 +150,18 @@ const DAY_ROWS = [
   ["t2", "grammar", "Pick one sentence from an earlier drill. Correct its tense, articles and punctuation, then rewrite it using one useful complex structure.", "bricks", "Find one sentence worth emulating and explain why its structure suits a process.", "health", "Compare one strength and one improvement from the examiner’s grammar comments.", "grammar", 101, "Choose one natural structure to practise in your own spoken answer."]
 ];
 
-const STUDY_DAYS = DAY_ROWS.map(([task, criterion, drill, task1, task1Focus, task2, task2Focus, video, start, listening]) => ({
-  task, criterion, drill, writing: [[WRITING_MODELS[task1], task1Focus], [WRITING_MODELS[task2], task2Focus]],
-  video: { ...SPEAKING_MODELS[video], start, listening }
-}));
+const PLAN_START = "2026-12-21";
+const DAY_MS = 86_400_000;
+// Keep the original lesson numbers so drafts and progress still match their lessons.
+const PLAN_LESSONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 11, 12, 15, 16, 20, 19, 29, 30];
+const STUDY_DAYS = PLAN_LESSONS.map((lesson, index) => {
+  const [task, criterion, drill, task1, task1Focus, task2, task2Focus, video, start, listening] =
+    DAY_ROWS[lesson - 1];
+  return {
+    date: new Date(Date.parse(PLAN_START) + index * DAY_MS).toISOString().slice(0, 10),
+    progressKey: lesson - 1,
+    task, criterion, drill,
+    writing: [[WRITING_MODELS[task1], task1Focus], [WRITING_MODELS[task2], task2Focus]],
+    video: { ...SPEAKING_MODELS[video], start, listening }
+  };
+});
