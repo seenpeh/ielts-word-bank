@@ -282,6 +282,9 @@ function home() {
   const date = formatDue(day.date);
   const progress = bar(`Day ${viewedDay() + 1} of ${planLength} · ${completed} completed`, completed, planLength);
   const record = dayRecord();
+  const reset = done || record.run || ACTIVITIES.some((key) => record[key])
+    ? button("reset-day", "Reset day")
+    : "";
   const activeStep = record.run?.step ?? step;
   const started = step > 0 || record.run;
   const cards = activeStep === 0 && !record.run ? dailyCards() : [];
@@ -317,8 +320,8 @@ function home() {
         "</p><br>" +
         '<div class="step-controls">' +
         button("start", record.run ? "Continue replay" : "Redo session", "primary") +
-        button("recap", "Revisit materials", "secondary") + "</div>"
-      : '<div class="hero">' + title + deck + "</div>" + start) +
+        button("recap", "Revisit materials", "secondary") + reset + "</div>"
+      : '<div class="hero">' + title + deck + '</div><div class="step-controls">' + start + reset + "</div>") +
     "</section>" + links
   );
 }
@@ -509,10 +512,12 @@ function review() {
     return (
       '<section class="panel"><h2>You’re caught up</h2><p>No new or due cards for this selection.</p><br>' +
       '<div class="step-controls">' + stepControls() +
+      (custom ? "" : button("home", "‹ Home")) +
       button(custom ? "home" : "next", custom ? "Back to practice" : nextLabels[0], "primary") +
       "</div></section>"
     );
-  const title = `<div class="edition">${escapeHTML(CRITERIA[x.criterion])}</div>
+  const taskLabel = x.tasks.length > 1 ? "Task 1 &amp; Task 2" : TASKS[x.tasks[0]].name;
+  const title = `<div class="edition">${escapeHTML(CRITERIA[x.criterion])} · ${taskLabel}</div>
     <h2 class="${x.title.length > 28 ? "long" : ""}">${escapeHTML(x.title)}</h2>`;
   const question =
     (x.prompt ? "<p>" + escapeHTML(x.prompt) + "</p>" : "") +
@@ -529,7 +534,7 @@ function review() {
   const total = run.count + run.queue.length;
   return (
     '<section class="review" aria-label="Flashcards"><div class="row">' +
-    button("home", "‹ Exit") +
+    button("home", "‹ Home") +
     "<span>" +
     (run.count + 1) +
     " of " +
@@ -602,6 +607,7 @@ function session() {
       " · " +
       minutes[i] +
       ' minutes</p><br><div class="step-controls">' + stepControls() +
+      button("home", "‹ Home") +
       (!custom && i === 0 && run.queue.length ? button("more-time", "Keep reviewing", "secondary") : "") +
       button("next", custom ? "Finish" : nextLabels[i], "primary") +
       "</div></section>"
@@ -609,7 +615,7 @@ function session() {
   if (!i) return review();
   return (
     '<div class="row">' +
-    button("home", "‹ Save & exit") +
+    button("home", "‹ Save & go home") +
     '<span id="clock">' +
     clockText(remaining(run)) +
     '</span></div><section class="panel session">' +
@@ -624,7 +630,7 @@ function render() {
   if (page === "session") return session();
   if (page === "finished") return finishPage();
   const bank = page === "bank";
-  const header = `<header><div class="brand"><span class="logo">${icon(0, 24)}</span>IELTS Writing</div><nav class="main-nav"><button data-go="home" aria-pressed="${!bank}">Practice</button><button data-section="bank" data-go="bank" aria-pressed="${bank}">Word Bank</button></nav></header>`;
+  const header = `<header><button type="button" class="brand" data-go="home" aria-label="IELTS Writing home"><span class="logo" aria-hidden="true">${icon(0, 24)}</span>IELTS Writing</button><nav class="main-nav"><button data-go="home" aria-pressed="${!bank}">Practice</button><button data-section="bank" data-go="bank" aria-pressed="${bank}">Word Bank</button></nav></header>`;
   if (page === "home") return header + home();
   const recap = () =>
     "<h2>" +
@@ -668,6 +674,13 @@ function act(id) {
     dayOverride = viewedDay();
     custom = false;
     begin();
+  } else if (id === "reset-day" && page === "home") {
+    const day = focus();
+    if (!day || !window.confirm(`Reset the ${formatDue(day.date)} session? The steps will start over. Your Leitner card history will be kept.`)) return;
+    const draft = state.days[day.progressKey]?.draft;
+    if (draft === undefined) delete state.days[day.progressKey];
+    else state.days[day.progressKey] = { draft };
+    save();
   } else if (id === "tasks") {
     pick.task = pick.criterion = null;
   } else if (id === "criteria") pick.criterion = null;

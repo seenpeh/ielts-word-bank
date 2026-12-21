@@ -312,11 +312,13 @@ header,
   justify-content: space-between;
   gap: 14px;
 }
-.brand {
+#stage .brand {
   font-weight: 750;
   letter-spacing: -0.045em;
   font-size: 21px;
   gap: 10px;
+  color: var(--ink);
+  padding: 2px 0;
 }
 svg {
   vertical-align: middle;

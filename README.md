@@ -10,3 +10,5 @@ A browser-based study tool for IELTS Academic Writing. The live site is publishe
 - **Card removal** — Remove a card under **More details** during review or from the bank. Select **Show removed cards** in the bank and expand the card to restore it with its saved review history.
 
 The site has no build step. Open `index.html` in a browser. Review history, removed cards and session progress are stored locally in that browser. The sample links open external IELTS resources and YouTube.
+
+Flashcards show their scoring criterion and which tasks they cover. Select the IELTS Writing logo to return home. **Reset day** clears the selected day’s session progress and keeps your Leitner review history.
