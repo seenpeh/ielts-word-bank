@@ -512,7 +512,8 @@ function review() {
       button(custom ? "home" : "next", custom ? "Back to practice" : nextLabels[0], "primary") +
       "</div></section>"
     );
-  const title = '<h2 class="' + (x.title.length > 28 ? "long" : "") + '">' + escapeHTML(x.title) + "</h2>";
+  const title = `<div class="edition">${escapeHTML(CRITERIA[x.criterion])}</div>
+    <h2 class="${x.title.length > 28 ? "long" : ""}">${escapeHTML(x.title)}</h2>`;
   const question =
     (x.prompt ? "<p>" + escapeHTML(x.prompt) + "</p>" : "") +
     (x.groups ? '<p dir="rtl" lang="fa">' + escapeHTML(x.persian) + "</p>" : "");
