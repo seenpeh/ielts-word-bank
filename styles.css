@@ -454,6 +454,38 @@ p {
   max-width: 610px;
   font-size: 14px;
 }
+.speaking-practice {
+  margin-top: 28px;
+}
+.panel > .speaking-practice:only-child {
+  margin-top: 0;
+}
+.speaking-part > .row {
+  align-items: flex-start;
+}
+.speaking-part h3 {
+  margin: 10px 0;
+  font-size: 1rem;
+}
+.speaking-part [data-copy-speaking] {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+.speaking-questions {
+  padding-left: 1.45rem;
+  margin: 0;
+}
+.speaking-questions .row {
+  gap: 8px;
+}
+.speaking-questions li + li {
+  border-top: 1px solid var(--line);
+}
+.speaking-prompt {
+  color: var(--ink);
+  font-weight: 620;
+}
 #stage .choice,
 article,
 details,

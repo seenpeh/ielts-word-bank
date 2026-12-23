@@ -135,9 +135,9 @@ function dueCount(task, criterion) {
   return matchingCards({ task, criterion }).filter((card) => state.prog[card.id]?.due <= today).length;
 }
 
-function shuffle(cards) {
+function shuffle(cards, random = Math.random) {
   for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [cards[i], cards[j]] = [cards[j], cards[i]];
   }
   return cards;
@@ -241,7 +241,7 @@ const icon = (name, size = 21) =>
   `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[name]}"/></svg>`;
 const button = (id, text, cls = "link") => `<button data-go="${id}" class="${cls}">${text}</button>`;
 const deck = `<div class="deck"><i></i><i></i><i>${icon("rewrite", 45)}</i></div>`;
-const labels = ["Leitner flashcards", "Read two Writing examples", "Speaking example"];
+const labels = ["Leitner flashcards", "Read two Writing examples", "Speaking practice"];
 const minutes = [4, 4, 3];
 const nextLabels = ["Continue to Writing examples", "Continue to Speaking", "Finish session"];
 const byId = new Map(STUDY_CARDS.map((x) => [x.id, x]));
@@ -255,6 +255,42 @@ const focus = () => STUDY_DAYS[viewedDay()];
 const stepIndex = () => ACTIVITIES.findIndex((key) => !dayRecord()[key]);
 const planLength = STUDY_DAYS.length;
 const planDates = formatDue(PLAN_START) + " – " + formatDue(STUDY_DAYS.at(-1).date);
+
+const speakingRotation = SPEAKING_TOPICS.map((topics, part) => {
+  // A fixed shuffle keeps calendar days reproducible and uses every topic before repeating.
+  let seed = 20261221 + part;
+  return shuffle(topics.slice(), () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  });
+});
+
+function speakingPractice(date) {
+  const dayNumber = (Date.parse(date) - Date.parse(PLAN_START)) / 86_400_000;
+  const copyButton = (text, label, description) =>
+    `<button type="button" data-copy-speaking="${escapeHTML(text)}" aria-label="${escapeHTML(description)}">${label}</button>`;
+  const parts = speakingRotation.map((topics, part) => {
+    const index = ((dayNumber % topics.length) + topics.length) % topics.length;
+    const { title, questions, prompt, cues } = topics[index];
+    const heading = `Part ${part + 1} · ${title}`;
+    const lines = questions
+      ? questions.map((question, i) => `${i + 1}. ${question}`)
+      : [prompt, "", "You should say:", ...cues.map((cue) => `- ${cue}`)];
+    const content = questions
+      ? `<ol class="speaking-questions">${questions.map((question, i) =>
+          `<li><div class="row"><span>${escapeHTML(question)}</span>${copyButton(question, "Copy", `Copy Part ${part + 1} question ${i + 1}`)}</div></li>`
+        ).join("")}</ol>`
+      : `<p class="speaking-prompt">${escapeHTML(prompt)}</p><p>You should say:</p>
+         <ul>${cues.map((cue) => `<li>${escapeHTML(cue)}</li>`).join("")}</ul>`;
+    return `<article class="speaking-part">
+      <div class="row"><h3>${escapeHTML(heading)}</h3>
+        ${copyButton([heading, "", ...lines].join("\n"), questions ? "Copy all" : "Copy cue card", `Copy all of Part ${part + 1}`)}
+      </div>
+      ${content}
+    </article>`;
+  });
+  return `<section class="speaking-practice" aria-label="Speaking questions"><h2>Speaking questions</h2>${parts.join("")}</section>`;
+}
 
 function bar(label, n, max) {
   return `<div class="row progress"><span>${label}</span><span>${Math.round((n / max) * 100)}%</span></div>
@@ -276,7 +312,8 @@ function home() {
     const upcoming = localDate() < PLAN_START;
     return `<section class="panel"><div class="edition">${planDates}</div>
       <h1>${upcoming ? "Daily practice starts " + formatDue(PLAN_START) : "The practice plan has ended"}</h1>
-      <p>${upcoming ? planLength + " daily sessions" : completed + " of " + planLength + " days complete. Open the calendar to revisit any session."}</p></section>` + links;
+      <p>${upcoming ? planLength + " daily sessions" : completed + " of " + planLength + " days complete. Open the calendar to revisit any session."}</p></section>` +
+      links + `<div class="panel">${speakingPractice(localDate())}</div>`;
   }
   const step = stepIndex();
   const done = step === -1;
@@ -601,7 +638,8 @@ function material(i) {
     externalLink(
       "https://www.youtube.com/watch?v=" + day.video.id + "&t=" + day.video.start + "s",
       "Watch 3 minutes on YouTube",
-    )
+    ) +
+    speakingPractice(day.date)
   );
 }
 function stepControls() {
@@ -617,7 +655,9 @@ function session() {
       labels[i] +
       " · " +
       minutes[i] +
-      ' minutes</p><br><div class="step-controls">' + stepControls() +
+      " minutes</p>" +
+      (i === 2 ? material(i) : "") +
+      '<br><div class="step-controls">' + stepControls() +
       (i === 0 ? button(custom ? "back-custom" : "back-day", "‹ Back") : "") +
       button("home", "‹ Home") +
       (!custom && i === 0 && run.queue.length ? button("more-time", "Keep reviewing", "secondary") : "") +
@@ -724,7 +764,43 @@ function act(id) {
   }
   paint();
 }
+async function copySpeaking(button) {
+  const text = button.dataset.copySpeaking;
+  const label = button.dataset.copyLabel ??= button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Also support direct file access and browsers without the Clipboard API.
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.readOnly = true;
+    field.className = "sr-only";
+    document.body.append(field);
+    field.select();
+    try {
+      if (!document.execCommand("copy")) throw new Error("Clipboard unavailable");
+    } catch {
+      button.focus({ preventScroll: true });
+      button.textContent = "Copy failed";
+      $("announcement").textContent = "Could not copy. Select the speaking text to copy it manually.";
+      setTimeout(() => { button.textContent = label; }, 1500);
+      return;
+    } finally {
+      field.remove();
+    }
+    button.focus({ preventScroll: true });
+  }
+  button.textContent = "Copied";
+  $("announcement").textContent = "Copied to clipboard.";
+  setTimeout(() => { button.textContent = label; }, 1500);
+}
+
 document.addEventListener("click", (event) => {
+  const copy = event.target.closest("[data-copy-speaking]");
+  if (copy) {
+    copySpeaking(copy);
+    return;
+  }
   const el = event.target.closest("[data-go],[data-day],[data-visibility]");
   if (!el) return;
   const { visibility, day, go } = el.dataset;
