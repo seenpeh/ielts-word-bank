@@ -12,7 +12,7 @@ const CRITERIA = {
 const GUIDANCE = {
   t1: {
     cohesion: "Group similar figures or successive stages. Use links such as whereas, at the next stage and this figure where the relationship is clear.",
-    lexical: "Choose the phrase that matches the visual. A figure can level off, fluctuate or remain stable, and each phrase describes a different pattern.",
+    lexical: "Choose the phrase that matches the visual. A figure can level off, fluctuate or remain stable. Search for ‘process diagrams’ to find vocabulary for describing stages, materials and life cycles.",
     grammar: "Practise comparative clauses, relative clauses and passive process descriptions. Match the tense to the dates or stages shown."
   },
   t2: {
@@ -43,7 +43,22 @@ const SKILL_CARDS = [
   ["with-clause", ["t1"], "grammar", "With + noun + -ing for a supporting detail", "Both modes gained users. Rail rose fastest. Combine the two facts using with.", "Use the with-clause to attach a related detail. Choose a subject that can perform the -ing action.", "Both modes gained users, with rail recording the faster increase.",
     "تعداد کاربران هر دو شیوهٔ حمل‌ونقل بیشتر شد، اما این افزایش در بخش ریلی سریع‌تر بود.", "Although both modes attracted more users, rail saw the faster rise.", "Put both facts in one sentence. Attach the detail about rail using with and an -ing verb."],
   ["what-stands-out", ["t1"], "grammar", "What stands out is that …", "Highlight the only category to fall after 2010.", "Use a what-clause to introduce the main observation and follow is with a that-clause.", "What stands out is that domestic travel was the only category to decline after 2010.",
-    "نکتهٔ قابل‌توجه این است که بعد از سال ۲۰۱۰ فقط سفرهای داخلی کاهش یافت.", "Domestic travel was the only category to fall after 2010, a particularly noticeable change.", "Use a clause beginning with what to introduce the main observation."]
+    "نکتهٔ قابل‌توجه این است که بعد از سال ۲۰۱۰ فقط سفرهای داخلی کاهش یافت.", "Domestic travel was the only category to fall after 2010, a particularly noticeable change.", "Use a clause beginning with what to introduce the main observation."],
+  ["of-great-benefit", ["t2"], "grammar", "Of great benefit · be + of + noun phrase", "Rewrite ‘Free public transport can be very beneficial to low-income households’ using a noun phrase after of.",
+    "Use be + of + noun phrase with established combinations. Very beneficial → of great benefit to someone. Very useful → of great use to someone or for doing something. Very important → of great importance. Very valuable → of great value.",
+    "Free public transport can be [[of great benefit to]] low-income households.",
+    "حمل‌ونقل عمومی رایگان می‌تواند برای خانوارهای کم‌درآمد بسیار سودمند باشد.",
+    "Free public transport can be very beneficial to low-income households.", "Replace the adjective with a phrase beginning with of. Use the noun form of beneficial."],
+  ["compound-complex", ["t1", "t2"], "grammar", "Compound-complex sentence", "Combine one time clause and two independent clauses in a sentence about recycling.",
+    "A compound-complex sentence has at least two independent clauses and at least one dependent clause. Here, the opening Once clause is dependent. ‘The flakes are washed’ and ‘any remaining labels are removed’ are independent clauses joined by and. Use a comma after the opening clause and before the conjunction joining the independent clauses.",
+    "[[Once the bottles have been crushed]], the flakes are washed, [[and]] any remaining labels are removed.",
+    "پس از خرد شدن بطری‌ها، تکه‌های پلاستیک را می‌شویند و برچسب‌های باقی‌مانده را جدا می‌کنند.",
+    "The flakes are washed once the bottles have been crushed, and any remaining labels are removed.", "Begin with a time clause using once. Then join two clauses that could each stand alone."],
+  ["complex-multiple-dependent", ["t1", "t2"], "grammar", "Complex sentence with multiple dependent clauses (complex-complex)", "Combine a relative clause and a time clause in a sentence with one independent clause.",
+    "A complex sentence can have one independent clause and several dependent clauses. Here, ‘The bottles are crushed’ is the main clause, ‘that pass inspection’ identifies which bottles, and ‘before they are washed’ gives the sequence. The defining relative clause takes no commas.",
+    "The bottles [[that pass inspection]] are crushed [[before they are washed]].",
+    "بطری‌هایی را که در بازرسی تأیید می‌شوند، پیش از شست‌وشو خرد می‌کنند.",
+    "Once the bottles that pass inspection have been crushed, they are washed.", "Use a that-clause to identify the bottles and a before-clause to show the order of the stages."]
 ];
 
 const transitions = new Set(["Body paragraphs", "Conclusions by essay type"]);
