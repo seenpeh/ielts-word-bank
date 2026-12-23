@@ -625,19 +625,23 @@ body.reviewing #stage {
 .flashcard-category svg {
   flex-shrink: 0;
 }
-.study-space h2 {
-  font-size: clamp(32px, 6vw, 56px);
-  font-weight: 660;
-  line-height: 1.15;
+.study-space .flashcard-prompt {
+  font-size: clamp(29px, 6vw, 52px);
+  line-height: 1.55;
+  letter-spacing: normal;
   text-wrap: balance;
 }
-.study-space h2.long {
-  font-size: clamp(24px, 4vw, 36px);
+.flashcard-answer-title {
+  margin-top: 28px;
+  font-size: clamp(19px, 3vw, 25px);
 }
 .study-space p {
   margin: 16px auto 0;
   max-width: 48ch;
   font-size: clamp(17px, 2vw, 20px);
+}
+.study-space .flashcard-instruction {
+  color: var(--quiet);
 }
 .study-space .example {
   margin-top: 25px;

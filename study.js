@@ -150,11 +150,12 @@ function reviewable(cards, includeAllDue = false) {
   const limit = includeAllDue ? Math.max(12, due.length) : 12;
   return shuffle(due).concat(shuffle(fresh)).slice(0, limit);
 }
-function renderAnswer(card) {
+function renderAnswer(card, alternate = "") {
   return `<div class="answer">
     ${card.meaning ? `<p>${escapeHTML(card.meaning)}${card.ipa ? " · " + escapeHTML(card.ipa) : ""}</p>` : ""}
     ${card.persian && !card.groups ? `<p class="persian" lang="fa" dir="rtl">${escapeHTML(card.persian)}</p>` : ""}
     ${card.example ? `<p class="example">${highlighted(card.example)}</p>` : ""}
+    ${alternate ? `<p class="example">${highlighted(alternate)}</p>` : ""}
     ${card.note ? `<small>${escapeHTML(card.note)}</small>` : ""}
     ${card.groups ? card.groups.map((group) => `<div><h4>${escapeHTML(group.f)}</h4><ul>${group.items.map((item) => `<li>${highlighted(item)}</li>`).join("")}</ul></div>`).join("") : ""}
   </div>`;
@@ -558,16 +559,21 @@ function review() {
       "</div></section>"
     );
   const taskLabel = x.tasks.length > 1 ? "Task 1 &amp; Task 2" : TASKS[x.tasks[0]].name;
-  const title = `<div class="edition flashcard-category">${icon(x.groups ? "rewrite" : x.criterion, 18)}
+  const prompt = `<div class="edition flashcard-category">${icon(x.groups ? "rewrite" : x.criterion, 18)}
     <span>${escapeHTML(CRITERIA[x.criterion])} · ${taskLabel}</span></div>
-    <h2 class="${x.title.length > 28 ? "long" : ""}">${escapeHTML(x.title)}</h2>`;
-  const question =
-    (x.prompt ? "<p>" + escapeHTML(x.prompt) + "</p>" : "") +
-    (x.groups ? '<p dir="rtl" lang="fa">' + escapeHTML(x.persian) + "</p>" : "");
+    <h2 class="flashcard-prompt" lang="fa" dir="rtl">${escapeHTML(x.persianPrompt ?? x.persian)}</h2>`;
+  const instruction = x.grammarCue ?? (x.groups || x.persianPrompt
+    ? "Then try a different sentence structure."
+    : "Try another word or phrase with the same meaning.");
+  const followUp = x.groups
+    ? "Pick one pattern and use it aloud to express a different idea."
+    : "Use the pattern in the first example to say a new sentence aloud.";
   const answer =
-    renderAnswer({ ...x, note: null, ipa: null, persian: null }) +
+    `<h3 class="flashcard-answer-title">${escapeHTML(x.groups ? "English examples" : x.title)}</h3>` +
+    renderAnswer({ ...x, note: null, ipa: null, persian: null }, x.alternate) +
+    (x.criterion === "grammar" ? `<p class="flashcard-instruction">${followUp}</p>` : "") +
     "<details><summary>More details</summary>" +
-    renderAnswer({ meaning: x.ipa, note: x.note, persian: x.groups ? null : x.persian }) +
+    renderAnswer({ meaning: x.ipa, note: x.note, persian: x.persianPrompt ? x.persian : null }) +
     "<p><small>" +
     cardStatus(x) +
     "</small></p>" +
@@ -593,17 +599,17 @@ function review() {
     (run.back ? "back" : "") +
     '" aria-live="polite">' +
     (past
-      ? title + answer
+      ? prompt + answer
       : run.back
-      ? title +
+      ? prompt +
         answer +
         '<div class="actions">' +
         button("again", "I don’t know", "secondary") +
         button("good", "I know", "primary") +
         "</div>"
       : '<div data-go="flip">' +
-        title +
-        question +
+        prompt +
+        `<p class="flashcard-instruction">Say it in English. ${escapeHTML(instruction)}</p>` +
         '<div class="actions">' +
         button("flip", "Show answer", "primary") +
         "</div></div>") +

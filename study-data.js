@@ -24,16 +24,26 @@ const GUIDANCE = {
 
 // Prompts are shared across tasks where the same card is useful.
 const SKILL_CARDS = [
-  ["group-figures", ["t1"], "cohesion", "Group figures by a clear feature", "Travel by car and rail rose, while bus travel and walking fell. How would you split the details?", "Describe the growing modes in one paragraph and the declining modes in another.", "Car and rail travel both rose. By contrast, fewer journeys were made by bus or on foot."],
-  ["this-figure", ["t1"], "cohesion", "Refer back with this figure", "The share stood at 24% in 2010. Link the next value without repeating the full subject.", "Use this figure when it clearly points to one previously mentioned value.", "The share stood at 24% in 2010. This figure then rose to 31%."],
-  ["contrast-pattern", ["t1", "t2"], "cohesion", "A different pattern can be seen in …", "Introduce a contrast in a new sentence and name the group that behaves differently.", "Use the pattern when describing two genuinely different results. Show the difference immediately.", "Cycling declined in the suburbs. A different pattern can be seen in the city centre, where it became more common."],
-  ["taken-together", ["t1", "t2"], "cohesion", "Taken together, …", "Combine two observations into a single point.", "Use this pattern when the facts already introduced support a shared conclusion.", "Taken together, the two figures show that rail and bus travel made up more than half of all trips."],
-  ["paragraph-chain", ["t2"], "cohesion", "Link a claim to its consequence", "A city builds more flats close to stations. Link this policy to a possible benefit without simply adding a transition word.", "Name what the reference points to, then explain the consequence.", "This change would put more residents within walking distance of public transport, making it easier to commute without a car."],
-  ["a-related-consideration", ["t2"], "cohesion", "A related consideration is whether …", "Move from the cost of a policy to a related issue about who benefits.", "Follow whether with a full clause. Make the connection to the preceding idea explicit.", "A related consideration is whether the people most in need can access the subsidy."],
-  ["even-so", ["t2"], "cohesion", "Even so, …", "Acknowledge a drawback and connect it to a judgement that still holds.", "Use even so or nevertheless when the second point remains true despite the first.", "Rural bus routes are expensive to operate. Even so, they may be essential for residents without a car."],
-  ["parallel-comparison", ["t1"], "grammar", "Compare equivalent measures", "Fix: The population of Leeds was higher than York.", "Use that of to avoid repeating a singular measure when the reference is clear.", "The population of Leeds was higher than that of York."],
-  ["with-clause", ["t1"], "grammar", "With + noun + -ing for a supporting detail", "Both modes gained users. Rail rose fastest. Combine the two facts using with.", "Use the with-clause to attach a related detail. Choose a subject that can perform the -ing action.", "Both modes gained users, with rail recording the faster increase."],
-  ["what-stands-out", ["t1"], "grammar", "What stands out is that …", "Highlight the only category to fall after 2010.", "Use a what-clause to introduce the main observation and follow is with a that-clause.", "What stands out is that domestic travel was the only category to decline after 2010."]
+  ["group-figures", ["t1"], "cohesion", "Group figures by a clear feature", "Travel by car and rail rose, while bus travel and walking fell. How would you split the details?", "Describe the growing modes in one paragraph and the declining modes in another.", "Car and rail travel both rose. By contrast, fewer journeys were made by bus or on foot.",
+    "سفر با خودرو و قطار بیشتر شد، اما سفر با اتوبوس و رفت‌وآمد پیاده کاهش یافت.", "While travel by car and train increased, the number of journeys by bus or on foot fell."],
+  ["this-figure", ["t1"], "cohesion", "Refer back with this figure", "The share stood at 24% in 2010. Link the next value without repeating the full subject.", "Use this figure when it clearly points to one previously mentioned value.", "The share stood at 24% in 2010. This figure then rose to 31%.",
+    "این سهم در سال ۲۰۱۰ برابر با ۲۴ درصد بود و سپس به ۳۱ درصد رسید.", "After standing at 24% in 2010, the share climbed to 31%."],
+  ["contrast-pattern", ["t1", "t2"], "cohesion", "A different pattern can be seen in …", "Introduce a contrast in a new sentence and name the group that behaves differently.", "Use the pattern when describing two genuinely different results. Show the difference immediately.", "Cycling declined in the suburbs. A different pattern can be seen in the city centre, where it became more common.",
+    "دوچرخه‌سواری در حومهٔ شهر کمتر شد، اما در مرکز شهر رواج بیشتری پیدا کرد.", "Cycling became more common in the city centre, whereas it declined in the suburbs."],
+  ["taken-together", ["t1", "t2"], "cohesion", "Taken together, …", "Combine two observations into a single point.", "Use this pattern when the facts already introduced support a shared conclusion.", "Taken together, the two figures show that rail and bus travel made up more than half of all trips.",
+    "با جمع کردن این دو رقم می‌بینیم که قطار و اتوبوس روی‌هم بیش از نیمی از کل سفرها را تشکیل می‌دادند.", "The combined figures show that over half of all trips were made by train or bus."],
+  ["paragraph-chain", ["t2"], "cohesion", "Link a claim to its consequence", "A city builds more flats close to stations. Link this policy to a possible benefit without simply adding a transition word.", "Name what the reference points to, then explain the consequence.", "Building more flats near stations would put more residents within walking distance of public transport, making it easier to commute without a car.",
+    "ساخت آپارتمان‌های بیشتر در نزدیکی ایستگاه‌ها باعث می‌شود افراد بیشتری بتوانند پیاده به وسایل حمل‌ونقل عمومی دسترسی پیدا کنند و بدون خودرو راحت‌تر رفت‌وآمد کنند.", "With more flats built near stations, more residents could walk to public transport and commute more easily without a car."],
+  ["a-related-consideration", ["t2"], "cohesion", "A related consideration is whether …", "Move from the cost of a policy to a related issue about who benefits.", "Follow whether with a full clause. Make the connection to the preceding idea explicit.", "A related consideration is whether the people most in need can access the subsidy.",
+    "مسئلهٔ مرتبط دیگری این است که آیا کسانی که بیشترین نیاز را دارند می‌توانند از این یارانه استفاده کنند.", "We should also consider whether the subsidy is accessible to those who need it most."],
+  ["even-so", ["t2"], "cohesion", "Even so, …", "Acknowledge a drawback and connect it to a judgement that still holds.", "Use even so or nevertheless when the second point remains true despite the first.", "Rural bus routes are expensive to operate. Even so, they may be essential for residents without a car.",
+    "ادارهٔ خطوط اتوبوس‌رانی روستایی پرهزینه است، اما این خطوط ممکن است برای ساکنانی که خودرو ندارند ضروری باشند.", "Despite their high operating costs, rural bus routes may be essential for residents who do not own a car."],
+  ["parallel-comparison", ["t1"], "grammar", "Compare equivalent measures", "Fix: The population of Leeds was higher than York.", "Use that of to avoid repeating a singular measure when the reference is clear.", "The population of Leeds was higher than that of York.",
+    "جمعیت لیدز از جمعیت یورک بیشتر بود.", "Leeds had a larger population than York.", "Start with the population of Leeds. Compare both populations without repeating the noun."],
+  ["with-clause", ["t1"], "grammar", "With + noun + -ing for a supporting detail", "Both modes gained users. Rail rose fastest. Combine the two facts using with.", "Use the with-clause to attach a related detail. Choose a subject that can perform the -ing action.", "Both modes gained users, with rail recording the faster increase.",
+    "تعداد کاربران هر دو شیوهٔ حمل‌ونقل بیشتر شد، اما این افزایش در بخش ریلی سریع‌تر بود.", "Although both modes attracted more users, rail saw the faster rise.", "Put both facts in one sentence. Attach the detail about rail using with and an -ing verb."],
+  ["what-stands-out", ["t1"], "grammar", "What stands out is that …", "Highlight the only category to fall after 2010.", "Use a what-clause to introduce the main observation and follow is with a that-clause.", "What stands out is that domestic travel was the only category to decline after 2010.",
+    "نکتهٔ قابل‌توجه این است که بعد از سال ۲۰۱۰ فقط سفرهای داخلی کاهش یافت.", "Domestic travel was the only category to fall after 2010, a particularly noticeable change.", "Use a clause beginning with what to introduce the main observation."]
 ];
 
 const transitions = new Set(["Body paragraphs", "Conclusions by essay type"]);
@@ -56,15 +66,15 @@ function classifyWord([deck, use, term]) {
 }
 
 const STUDY_CARDS = [
-  ...SKILL_CARDS.map(([key, tasks, criterion, title, prompt, meaning, example]) => ({
-    id: "skill:" + key, tasks, criterion, title, prompt, meaning, example
+  ...SKILL_CARDS.map(([key, tasks, criterion, title, prompt, meaning, example, persianPrompt, alternate, grammarCue]) => ({
+    id: "skill:" + key, tasks, criterion, title, prompt, meaning, example, persianPrompt, alternate, grammarCue
   })),
   ...WRITING_WORDS.map(row => {
-    const [deck, use, title, ipa, meaning, persian, example, note, topic, prompt] = row;
+    const [deck, use, title, ipa, meaning, persian, example, note, topic, prompt, persianPrompt, alternate, grammarCue] = row;
     const [criterion, tasks] = classifyWord(row);
     return {
       id: deck + ":" + title.toLowerCase().replace(/[^a-z]+/g, "-"),
-      tasks, criterion, title, ipa, meaning, persian, example, note, topic, prompt
+      tasks, criterion, title, ipa, meaning, persian, example, note, topic, prompt, persianPrompt, alternate, grammarCue
     };
   }),
   ...WRITING_PARAPHRASES.map(({ id, cat, topic, fa, groups }) => ({
