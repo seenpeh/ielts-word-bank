@@ -13,6 +13,8 @@ let dayOverride = null;
 let bankQuery = "";
 let showRemoved = false;
 let writingOpener;
+let cheatSection = "work";
+let customBack = "back-custom";
 
 function loadState() {
   try {
@@ -117,11 +119,12 @@ function cardStatus(card) {
   );
 }
 
-function matchingCards({ task, criterion } = {}, removed = false) {
+function matchingCards({ task, criterion, categories } = {}, removed = false) {
   return STUDY_CARDS.filter(
     (card) =>
       (!task || card.tasks.includes(task)) &&
       (!criterion || card.criterion === criterion) &&
+      (!categories || categories.includes(card.category)) &&
       state.removed.includes(card.id) === removed,
   );
 }
@@ -209,7 +212,7 @@ function renderBankResults() {
     .filter(
       (card) =>
         !query ||
-        [card.title, card.topic, card.meaning, card.persian, card.persianPrompt, card.example, card.prompt]
+        [card.title, card.category, card.topic, card.meaning, card.persian, card.persianPrompt, card.example, card.prompt]
           .join(" ")
           .toLowerCase()
           .includes(query),
@@ -223,14 +226,53 @@ function renderBankResults() {
           (card) => `<details>
     <summary>${escapeHTML(card.title)} <small>· ${cardStatus(card)}</small></summary>
     <div class="bank-body">
-      ${card.groups ? `<p lang="fa" dir="rtl">${escapeHTML(card.persian)}</p>` : ""}
-      ${renderAnswer(card, card.criterion === "grammar" ? card.alternate : "")}
+      ${card.persianPrompt || card.groups ? `<p lang="fa" dir="rtl">${escapeHTML(card.persianPrompt ?? card.persian)}</p>` : ""}
+      ${renderAnswer(card, card.alternate)}
       ${visibilityButton(card, showRemoved)}
     </div>
   </details>`,
         )
         .join("")
     : `<p class="muted">${showRemoved ? "No removed cards match this selection." : "No cards match this search."}</p>`;
+}
+
+function cheatContent() {
+  const selection = CHEAT_SECTIONS[cheatSection];
+  const grouped = new Map();
+  for (const card of matchingCards(selection)) {
+    const category = card.category ?? (card.criterion === "grammar" ? "Sentence patterns" : "Cohesion techniques");
+    if (!grouped.has(category)) grouped.set(category, []);
+    grouped.get(category).push(card);
+  }
+  if (!grouped.size) return '<p class="muted">No cards are available in this section.</p>';
+
+  const categories = selection.categories ?? [...grouped.keys()].sort();
+  return `<div class="cheat-practice">${button("cheat-practice", "Practise these cards", "secondary")}</div>` +
+    categories.filter((category) => grouped.has(category)).map((category, index) =>
+      `<details class="cheat-group"${index === 0 ? " open" : ""}>
+        <summary>${escapeHTML(category)}</summary>
+        <dl>${grouped.get(category).map((card) => {
+          const example = card.example ?? card.groups?.[0]?.items[0];
+          const persian = card.persianPrompt ?? card.persian;
+          return `<div><dt>${escapeHTML(card.title)}</dt><dd>
+            ${card.meaning ? `<p>${escapeHTML(card.meaning)}</p>` : ""}
+            ${example ? `<p class="cheat-example">${highlighted(example)}</p>` : ""}
+            ${persian ? `<p lang="fa" dir="rtl">${escapeHTML(persian)}</p>` : ""}
+            ${card.note ? `<small>${escapeHTML(card.note)}</small>` : ""}
+          </dd></div>`;
+        }).join("")}</dl>
+      </details>`).join("");
+}
+
+function cheatSheet() {
+  return `<section class="panel cheat-sheet" aria-labelledby="cheat-title">
+    <h1 id="cheat-title">Cheat Sheet</h1>
+    <nav class="cheat-nav" aria-label="Cheat sheet topics">
+      ${Object.entries(CHEAT_SECTIONS).map(([id, { title }]) =>
+        `<button type="button" data-cheat-section="${id}" aria-pressed="${id === cheatSection}">${title}</button>`).join("")}
+    </nav>
+    <div id="cheat-content">${cheatContent()}</div>
+  </section>`;
 }
 
 function externalLink(url, label) {
@@ -467,7 +509,7 @@ function persist() {
   if (!custom) updateDay({ run });
   else save();
 }
-function begin(step, restart = false) {
+function begin(step, restart = false, selection = custom ? picks.practice : undefined) {
   reviewOffset = 0;
   const record = custom ? {} : dayRecord();
   step ??= custom ? 0 : record.run?.step ?? Math.max(0, stepIndex());
@@ -482,7 +524,7 @@ function begin(step, restart = false) {
   if (saved && !restart) run = saved;
   else {
     const deck = step === 0
-      ? saved?.deck ?? reviewable(custom ? picks.practice : undefined).map((card) => card.id)
+      ? saved?.deck ?? reviewable(selection).map((card) => card.id)
       : [];
     run = {
       step,
@@ -540,7 +582,7 @@ function finishPage() {
     " marked I don’t know</p><br>" +
     (custom ? "" : bar(`${daysDone()} of ${planLength} days complete`, daysDone(), planLength)) +
     '<div class="step-controls center">' +
-    button(custom ? "back-custom" : "back-day", "‹ Back") +
+    button(custom ? customBack : "back-day", "‹ Back") +
     (custom ? "" : button("redo", "Redo last step", "secondary")) +
     button("home", "Finish", "primary") + "</div>" +
     "</section>"
@@ -574,7 +616,7 @@ function review() {
     return (
       '<section class="panel"><h2>No flashcards left</h2><br>' +
       '<div class="step-controls">' + stepControls() +
-      (custom ? button("back-custom", "‹ Back", "primary")
+      (custom ? button(customBack, "‹ Back", "primary")
         : button("back-day", "‹ Back") + button("next", nextLabels[0], "primary")) +
       "</div></section>"
     );
@@ -635,7 +677,7 @@ function review() {
     (reviewOffset < run.history.length ? button("previous-card", "‹ Previous card") : "") +
     (past
       ? button("next-card", "Next card →", "secondary")
-      : (run.history.length ? "" : button(custom ? "back-custom" : "back-day", "‹ Back")) +
+      : (run.history.length ? "" : button(custom ? customBack : "back-day", "‹ Back")) +
         stepControls() +
         button("next", custom ? "End review" : "Skip to Writing examples →")) +
     "</div></section>"
@@ -715,8 +757,10 @@ function render() {
   if (page === "session") return session();
   if (page === "finished") return finishPage();
   const bank = page === "bank";
-  const header = `<header><button type="button" class="brand" data-go="home" aria-label="IELTS Writing home"><span class="logo" aria-hidden="true">${icon("lexical", 24)}</span>IELTS Writing</button><nav class="main-nav"><button data-go="home" aria-pressed="${!bank}">Practice</button><button data-section="bank" data-go="bank" aria-pressed="${bank}">Word Bank</button></nav></header>`;
+  const cheat = page === "cheat-sheet";
+  const header = `<header><button type="button" class="brand" data-go="home" aria-label="IELTS Writing home"><span class="logo" aria-hidden="true">${icon("lexical", 24)}</span>IELTS Writing</button><nav class="main-nav" aria-label="Main navigation"><button data-go="home" aria-pressed="${!bank && !cheat}">Practice</button><button data-go="bank" aria-pressed="${bank}">Word Bank</button><button data-go="cheat-sheet" aria-pressed="${cheat}">Cheat Sheet</button></nav></header>`;
   if (page === "home") return header + home();
+  if (cheat) return header + cheatSheet();
   const recap = () =>
     button("back-day", "‹ Back") + "<h2>" +
     formatDue(focus().date) +
@@ -744,10 +788,13 @@ function paint() {
 }
 function act(id) {
   const pick = page === "bank" ? picks.bank : picks.practice;
-  if (["home", "back-day", "back-custom", "bank", "custom", "calendar", "recap"].includes(id)) {
+  if (["home", "back-day", "back-custom", "bank", "cheat-sheet", "custom", "calendar", "recap"].includes(id)) {
     if (id === "home") dayOverride = null;
     if (id === "recap") dayOverride = viewedDay();
-    if (id === "custom") picks.practice = {};
+    if (id === "custom") {
+      picks.practice = {};
+      customBack = "back-custom";
+    }
     if (id === "back-custom") picks.practice.criterion = null;
     page = id === "back-day" ? "home" : id === "back-custom" ? "custom" : id;
   } else if (id === "start") {
@@ -766,6 +813,10 @@ function act(id) {
     picks.practice = {};
     custom = true;
     begin();
+  } else if (id === "cheat-practice" && page === "cheat-sheet") {
+    custom = true;
+    customBack = "cheat-sheet";
+    begin(0, false, CHEAT_SECTIONS[cheatSection]);
   } else if (id === "tasks") {
     pick.task = pick.criterion = null;
   } else if (id === "criteria") pick.criterion = null;
@@ -825,6 +876,15 @@ async function copySpeaking(button) {
 }
 
 document.addEventListener("click", (event) => {
+  const topic = event.target.closest("[data-cheat-section]");
+  if (topic) {
+    cheatSection = topic.dataset.cheatSection;
+    for (const option of document.querySelectorAll("[data-cheat-section]")) {
+      option.setAttribute("aria-pressed", option === topic);
+    }
+    $("cheat-content").innerHTML = cheatContent();
+    return;
+  }
   const sample = event.target.closest("[data-writing-sample]");
   if (sample) {
     openWritingSample(sample);

@@ -228,7 +228,7 @@ small {
 }
 .main-nav {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 18px;
@@ -257,7 +257,7 @@ small {
     content: "";
     position: absolute;
     inset: 4px auto 4px 4px;
-    width: calc(50% - 6px);
+    width: calc((100% - 16px) / 3);
     z-index: -1;
     border-radius: 14px;
     background: var(--selected);
@@ -267,8 +267,11 @@ small {
       0 8px 20px -8px var(--shadow);
     pointer-events: none;
   }
-  .main-nav:has([data-section="bank"][aria-pressed="true"])::before {
+  .main-nav:has([data-go="bank"][aria-pressed="true"])::before {
     transform: translateX(calc(100% + 4px));
+  }
+  .main-nav:has([data-go="cheat-sheet"][aria-pressed="true"])::before {
+    transform: translateX(calc(200% + 8px));
   }
   .main-nav [aria-pressed="true"] {
     background: transparent;
@@ -840,6 +843,53 @@ body.reviewing #stage {
 .bank-tools label {
   font-size: 14px;
   cursor: pointer;
+}
+.cheat-sheet {
+  max-width: 780px;
+}
+.cheat-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+#stage .cheat-nav button {
+  border: 1px solid var(--line);
+  background: var(--control);
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+#stage .cheat-nav [aria-pressed="true"] {
+  border-color: var(--accent-rim);
+  background: var(--selected);
+  color: var(--accent);
+}
+#stage .cheat-practice .secondary {
+  width: auto;
+  padding: 8px 14px;
+}
+.cheat-group dl {
+  margin: 0;
+}
+.cheat-group dl > div {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.cheat-group dt {
+  font-weight: 660;
+}
+.cheat-group dd {
+  margin: 4px 0 0;
+}
+.cheat-group dd > * + * {
+  margin-top: 5px;
+}
+.cheat-group .cheat-example {
+  color: var(--ink);
+}
+.cheat-group small {
+  display: block;
 }
 #stage .text-btn {
   padding-left: 0;

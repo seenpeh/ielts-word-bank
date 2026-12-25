@@ -132,8 +132,8 @@ const sharedLinkers = new Set(["Overall,", "however", "whereas", "conversely", "
 
 function classifyWord([deck, use, term]) {
   if (deck === "grammar") {
-    const report = ["Non-defining relative clause", "Reduced passive relative clause", "Participle clause of result", "Comparative correlative", "Passive reporting", "What-cleft for emphasis"];
-    return ["grammar", report.includes(term) ? ["t1", "t2"] : ["t2"]];
+    const report = ["Non-defining relative clause", "Reduced passive relative clause", "Participle clause of result", "Comparative correlative", "Passive reporting", "What-cleft for emphasis", "Present simple", "Present perfect", "Past simple", "Past perfect", "Future simple with will", "Future perfect"];
+    return ["grammar", report.includes(term) || use === "Time expressions" ? ["t1", "t2"] : ["t2"]];
   }
   if (deck === "uncountable") return ["lexical", ["t1", "t2"]];
   if (term === "although") return ["grammar", ["t2"]];
@@ -149,16 +149,16 @@ const STUDY_CARDS = [
   ...SKILL_CARDS.map(([key, tasks, criterion, title, prompt, meaning, example, persianPrompt, alternate, grammarCue]) => ({
     id: "skill:" + key, tasks, criterion, title, prompt, meaning, example, persianPrompt, alternate, grammarCue
   })),
-  ...WRITING_WORDS.map(row => {
+  ...[...REVIEW_WORDS, ...WRITING_WORDS].map(row => {
     const [deck, use, title, ipa, meaning, persian, example, note, topic, prompt, persianPrompt, alternate, grammarCue] = row;
     const [criterion, tasks] = classifyWord(row);
     return {
       id: deck + ":" + title.toLowerCase().replace(/[^a-z]+/g, "-"),
-      tasks, criterion, title, ipa, meaning, persian, example, note, topic, prompt, persianPrompt, alternate, grammarCue
+      tasks, criterion, category: use, title, ipa, meaning, persian, example, note, topic, prompt, persianPrompt, alternate, grammarCue
     };
   }),
   ...WRITING_PARAPHRASES.map(({ id, cat, topic, fa, groups }) => ({
-    id: "paraphrase:" + id, tasks: [cat], criterion: "grammar", title: "Rewrite · " + topic,
+    id: "paraphrase:" + id, tasks: [cat], criterion: "grammar", category: "Paraphrasing", title: "Rewrite · " + topic,
     prompt: "Express the meaning below in English. Try two sentence structures.", persian: fa, groups
   }))
 ];
