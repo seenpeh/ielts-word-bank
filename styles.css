@@ -545,10 +545,70 @@ article p,
   margin-top: 14px;
 }
 .links {
+  display: flex;
   justify-content: start;
   flex-wrap: wrap;
+  gap: 8px;
   font-weight: 600;
   font-size: 14px;
+}
+#stage .links button {
+  width: auto;
+  padding: 8px 14px;
+}
+#writing-dialog {
+  width: min(1040px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: clamp(14px, 3vw, 28px);
+  border: 1px solid var(--rim);
+  border-radius: 22px;
+  background: var(--glass-solid);
+  color: var(--ink);
+  box-shadow: 0 20px 65px var(--shadow);
+}
+#writing-dialog::backdrop {
+  background: rgb(7 11 22 / 0.58);
+}
+#writing-dialog header {
+  align-items: flex-start;
+}
+#writing-dialog button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 620;
+}
+#writing-source {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+  font-size: 0.875rem;
+}
+#writing-content iframe {
+  display: block;
+  width: 100%;
+  height: min(68dvh, 780px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+#writing-content details iframe {
+  margin-top: 12px;
+}
+.writing-text {
+  max-width: 68ch;
+  margin: auto;
+}
+.writing-text p + p {
+  margin-top: 1em;
+}
+.writing-text img {
+  display: block;
+  max-width: 100%;
+  margin: 1em auto 0;
 }
 mark {
   background: var(--mark);
@@ -576,10 +636,6 @@ body.reviewing #stage {
   color: var(--quiet);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-}
-.review #clock {
-  text-align: right;
-  font-weight: 400;
 }
 #stage .review .link {
   color: var(--quiet);
@@ -685,10 +741,6 @@ body.reviewing #stage {
 .review .actions {
   justify-content: center;
   margin: 36px 0 0;
-}
-#clock {
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
 }
 #stage .session {
   margin-top: 22px;

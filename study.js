@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "ielts-wordbank-v1";
 const INTERVALS = [0, 1, 3, 7, 14, 30];
-const MINUTE = 60_000;
+const REVIEW_TARGET = 24;
 const ACTIVITIES = ["review", "samples", "speaking"];
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -12,13 +12,14 @@ const picks = { practice: {}, bank: {} };
 let dayOverride = null;
 let bankQuery = "";
 let showRemoved = false;
+let writingOpener;
 
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
     const days = saved.days || {};
     if (saved.sessionSteps !== ACTIVITIES.length) {
-      // The old step 2 was the drill. Keep an in-progress Speaking step and its timer.
+      // The old step 2 was the drill. Keep an in-progress Speaking step.
       for (const record of Object.values(days)) {
         if (record.run?.step === 2) record.run = null;
         if (record.run?.step === 3) record.run.step = 2;
@@ -98,11 +99,6 @@ function highlighted(value) {
   return escapeHTML(value).replace(/\[\[(.*?)\]\]/g, "<mark>$1</mark>");
 }
 
-function clockText(ms) {
-  const seconds = Math.max(0, Math.ceil(ms / 1000));
-  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-}
-
 function formatDue(iso) {
   const [year, month, day] = iso.split("-").map(Number);
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(
@@ -121,10 +117,10 @@ function cardStatus(card) {
   );
 }
 
-function matchingCards({ task, criterion }, removed = false) {
+function matchingCards({ task, criterion } = {}, removed = false) {
   return STUDY_CARDS.filter(
     (card) =>
-      card.tasks.includes(task) &&
+      (!task || card.tasks.includes(task)) &&
       (!criterion || card.criterion === criterion) &&
       state.removed.includes(card.id) === removed,
   );
@@ -143,12 +139,54 @@ function shuffle(cards, random = Math.random) {
   return cards;
 }
 
-function reviewable(cards, includeAllDue = false) {
+function balancedSample(cards, groups, limit) {
+  const selected = new Set();
+  const buckets = groups.map(([task, criterion]) => ({
+    cards: cards.filter((card) => card.tasks.includes(task) && card.criterion === criterion),
+    count: 0,
+  }));
+  while (selected.size < limit) {
+    // A shared card counts toward coverage in both tasks.
+    const next = buckets.reduce((least, bucket) => {
+      if (bucket.cards.length && (!least || bucket.count < least.count)) return bucket;
+      return least;
+    }, null);
+    if (!next) break;
+    const card = next.cards[0];
+    selected.add(card);
+    for (const bucket of buckets) {
+      const index = bucket.cards.indexOf(card);
+      if (index === -1) continue;
+      bucket.cards.splice(index, 1);
+      bucket.count++;
+    }
+  }
+  return [...selected];
+}
+
+function reviewable(selection = {}) {
+  const cards = matchingCards(selection);
+  const groups = Object.keys(TASKS).flatMap((task) =>
+    Object.keys(GUIDANCE[task])
+      .filter((criterion) => (!selection.task || selection.task === task) &&
+        (!selection.criterion || selection.criterion === criterion))
+      .map((criterion) => [task, criterion]),
+  );
   const today = localDate();
-  const due = cards.filter((card) => state.prog[card.id]?.due <= today);
+  const due = shuffle(cards.filter((card) => state.prog[card.id]?.due <= today));
+  const upcoming = cards.filter((card) => state.prog[card.id]?.due > today);
   const fresh = cards.filter((card) => !state.prog[card.id]);
-  const limit = includeAllDue ? Math.max(12, due.length) : 12;
-  return shuffle(due).concat(shuffle(fresh)).slice(0, limit);
+  const studied = due.concat(shuffle(upcoming));
+  const half = REVIEW_TARGET / 2;
+  const oldCards = balancedSample(studied, groups, Math.max(half, REVIEW_TARGET - fresh.length));
+  const newCards = balancedSample(shuffle(fresh), groups, Math.max(half, REVIEW_TARGET - studied.length));
+  const opening = [];
+  for (let i = 0; i < Math.max(oldCards.length, newCards.length); i++) {
+    if (i < oldCards.length) opening.push(oldCards[i]);
+    if (i < newCards.length) opening.push(newCards[i]);
+  }
+  const included = new Set(oldCards);
+  return opening.concat(due.filter((card) => !included.has(card)));
 }
 function renderAnswer(card, alternate = "") {
   return `<div class="answer">
@@ -171,7 +209,7 @@ function renderBankResults() {
     .filter(
       (card) =>
         !query ||
-        [card.title, card.topic, card.meaning, card.persian, card.example, card.prompt]
+        [card.title, card.topic, card.meaning, card.persian, card.persianPrompt, card.example, card.prompt]
           .join(" ")
           .toLowerCase()
           .includes(query),
@@ -186,7 +224,7 @@ function renderBankResults() {
     <summary>${escapeHTML(card.title)} <small>· ${cardStatus(card)}</small></summary>
     <div class="bank-body">
       ${card.groups ? `<p lang="fa" dir="rtl">${escapeHTML(card.persian)}</p>` : ""}
-      ${renderAnswer(card)}
+      ${renderAnswer(card, card.criterion === "grammar" ? card.alternate : "")}
       ${visibilityButton(card, showRemoved)}
     </div>
   </details>`,
@@ -243,7 +281,6 @@ const icon = (name, size = 21) =>
 const button = (id, text, cls = "link") => `<button data-go="${id}" class="${cls}">${text}</button>`;
 const deck = `<div class="deck"><i></i><i></i><i>${icon("rewrite", 45)}</i></div>`;
 const labels = ["Leitner flashcards", "Read two Writing examples", "Speaking practice"];
-const minutes = [4, 4, 3];
 const nextLabels = ["Continue to Writing examples", "Continue to Speaking", "Finish session"];
 const byId = new Map(STUDY_CARDS.map((x) => [x.id, x]));
 let page = "home",
@@ -298,10 +335,6 @@ function bar(label, n, max) {
  <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${n}" aria-valuemax="${max}"><i style="width:${(100 * n) / max}%"></i></div>`;
 }
 
-function dailyCards(replay = false) {
-  const cards = STUDY_CARDS.filter((card) => !state.removed.includes(card.id));
-  return replay ? shuffle(cards).slice(0, 12) : reviewable(cards, true);
-}
 function home() {
   const links = '<div class="row below">' +
     button("custom", "Custom practice") +
@@ -326,17 +359,11 @@ function home() {
     : "";
   const activeStep = record.run?.step ?? step;
   const started = step > 0 || record.run;
-  const cards = activeStep === 0 && !record.run ? dailyCards() : [];
-  const due = cards.filter((card) => state.prog[card.id]).length;
-  const mins = done
-    ? 0
-    : minutes.slice(activeStep + 1).reduce((a, b) => a + b, 0) +
-      Math.ceil((record.run ? remaining(record.run) : minutes[activeStep] * MINUTE) / MINUTE);
   const info = activeStep === 0
-    ? record.run ? `${record.run.queue.length} flashcards left` : `Leitner flashcards · ${due} due · ${cards.length - due} new`
+    ? record.run ? `${record.run.queue.length} flashcards left` : `Leitner flashcards · ${dueCount()} due`
     : labels[activeStep];
   const title = `<div><div class="edition">${date} · ${TASKS[day.task].name}</div>
- <h1>${CRITERIA[day.criterion]}</h1><p>${info} &nbsp; · &nbsp; About ${mins} min</p></div>`;
+ <h1>${CRITERIA[day.criterion]}</h1><p>${info}</p></div>`;
   const start = button(
     "start",
     (started
@@ -405,6 +432,7 @@ function library() {
   if (!task)
     return (
       button("back-day", "‹ Back") + "<h2>Choose a task</h2>" +
+      (bank ? "" : button("all-topics", "Both tasks · All criteria <span>›</span>", "choice")) +
       Object.entries(TASKS)
         .map(([t, x]) => button(t, x.name + " · " + x.description + " <span>›</span>", "choice"))
         .join("")
@@ -435,9 +463,6 @@ function library() {
   );
 }
 
-function remaining(record) {
-  return Math.max(0, record.ends == null ? record.left : record.ends - Date.now());
-}
 function persist() {
   if (!custom) updateDay({ run });
   else save();
@@ -447,18 +472,21 @@ function begin(step, restart = false) {
   const record = custom ? {} : dayRecord();
   step ??= custom ? 0 : record.run?.step ?? Math.max(0, stepIndex());
   const saved = record.run?.step === step ? record.run : record.pausedSteps?.[step];
+  if (step === 0 && saved && !saved.deck) {
+    // Expand older saved sessions while keeping the current card and ratings.
+    const previous = new Set(record.reviewDeck ?? [...(saved.history ?? []), ...saved.queue]);
+    const extra = reviewable().map((card) => card.id).filter((id) => !previous.has(id));
+    saved.deck = [...previous, ...extra];
+    saved.queue.push(...extra);
+  }
   if (saved && !restart) run = saved;
   else {
-    let deck = [];
-    if (step === 0) {
-      const cards = custom
-        ? reviewable(matchingCards(picks.practice))
-        : dailyCards(record.review);
-      deck = record.reviewDeck ?? cards.map((card) => card.id);
-    }
+    const deck = step === 0
+      ? saved?.deck ?? reviewable(custom ? picks.practice : undefined).map((card) => card.id)
+      : [];
     run = {
       step,
-      left: minutes[step] * MINUTE,
+      deck,
       queue: deck.slice(),
       repeated: [],
       promoted: saved?.promoted ?? [],
@@ -466,22 +494,15 @@ function begin(step, restart = false) {
       good: 0,
       back: false,
     };
-    if (!custom && step === 0) updateDay({ reviewDeck: deck });
   }
   const first = run.queue[0];
   run.queue = run.queue.filter((id) => byId.has(id) && !state.removed.includes(id));
   run.history = (run.history ?? []).filter((id) => byId.has(id) && !state.removed.includes(id));
   if (run.queue[0] !== first || !run.queue.length) run.back = false;
-  run.ends = Date.now() + remaining(run);
   page = "session";
   persist();
 }
-function pauseRun() {
-  run.left = remaining(run);
-  run.ends = null;
-}
 function previousStep() {
-  pauseRun();
   updateDay({ pausedSteps: { ...dayRecord().pausedSteps, [run.step]: run } });
   begin(run.step - 1);
 }
@@ -526,16 +547,15 @@ function finishPage() {
   );
 }
 function rate(correct) {
-  if (reviewOffset || !run.back || !remaining(run)) return;
+  if (reviewOffset || !run.back) return;
   const id = run.queue.shift();
   run.history.push(id);
-  if (custom || !dayRecord().review) {
-    const promoted = run.promoted ?? [];
-    if (!correct || !promoted.includes(id)) {
-      const box = correct ? Math.min((state.prog[id]?.box ?? 0) + 1, INTERVALS.length - 1) : 0;
-      state.prog[id] = { box, due: dueDate(INTERVALS[box]) };
-      run.promoted = correct ? [...promoted, id] : promoted.filter((card) => card !== id);
-    }
+  const promoted = run.promoted ?? [];
+  const upcoming = state.prog[id]?.due > localDate();
+  if (!correct || (!upcoming && !promoted.includes(id))) {
+    const box = correct ? Math.min((state.prog[id]?.box ?? 0) + 1, INTERVALS.length - 1) : 0;
+    state.prog[id] = { box, due: dueDate(INTERVALS[box]) };
+    run.promoted = correct ? [...promoted, id] : promoted.filter((card) => card !== id);
   }
   run.count++;
   if (correct) run.good++;
@@ -552,7 +572,7 @@ function review() {
   const x = byId.get(past ? run.history.at(-reviewOffset) : run.queue[0]);
   if (!x)
     return (
-      '<section class="panel"><h2>You’re caught up</h2><p>No new or due cards for this selection.</p><br>' +
+      '<section class="panel"><h2>No flashcards left</h2><br>' +
       '<div class="step-controls">' + stepControls() +
       (custom ? button("back-custom", "‹ Back", "primary")
         : button("back-day", "‹ Back") + button("next", nextLabels[0], "primary")) +
@@ -587,8 +607,6 @@ function review() {
     (run.count + 1 - reviewOffset) +
     " of " +
     total +
-    '</span><span id="clock">' +
-    clockText(remaining(run)) +
     "</span></div>" +
     '<progress aria-label="Cards reviewed" value="' +
     run.count +
@@ -623,6 +641,33 @@ function review() {
     "</div></section>"
   );
 }
+function openWritingSample(opener) {
+  const index = Number(opener.dataset.writingSample);
+  const [sample] = focus().writing[index];
+  const isAnswer = opener.dataset.writingKind === "answer";
+  const text = isAnswer ? sample.answerText : sample.questionText;
+  const sourceLabel = isAnswer ? `Band ${sample.band} answer` : "Question";
+  const label = isAnswer && text ? "Practice answer" : sourceLabel;
+  const url = isAnswer ? sample.answer : sample.question;
+  const isPDF = new URL(url).pathname.endsWith(".pdf");
+  const frame = `<iframe title="${escapeHTML(`${sample.title} · ${sourceLabel}`)}" src="${escapeHTML(url)}"${isPDF ? "" : ' sandbox="allow-same-origin allow-scripts"'}${text ? ' loading="lazy"' : ""}></iframe>`;
+  const image = !isAnswer && sample.questionImage
+    ? `<img src="${escapeHTML(sample.questionImage)}" alt="${escapeHTML(sample.questionImageAlt)}">`
+    : "";
+  $("writing-kind").textContent = `Task ${index + 1} · ${label}`;
+  $("writing-title").textContent = sample.title;
+  $("writing-source").innerHTML =
+    (sample.locator ? `<p>${escapeHTML(sample.locator)}</p>` : "") +
+    externalLink(url, text && isAnswer ? `Open Band ${sample.band} source` : "Open source in new tab");
+  $("writing-content").innerHTML = text
+    ? `<div class="writing-text">${text.map((paragraph) => `<p>${escapeHTML(paragraph)}</p>`).join("")}${image}</div>` +
+      (isAnswer && sample.answerEmbed
+        ? `<details><summary>View published Band ${sample.band} answer</summary><p>Find Question Paper 7 on the source page.</p>${frame}</details>`
+        : "")
+    : frame;
+  writingOpener = opener;
+  $("writing-dialog").showModal();
+}
 function material(i) {
   const day = focus();
   if (i === 1)
@@ -632,7 +677,8 @@ function material(i) {
           [m, f],
           j,
         ) => `<article><b>Task ${j + 1} · Band ${m.band} · ${escapeHTML(m.title)}</b><p>${escapeHTML(f)}</p>
- <div class="links">${externalLink(m.question, "Question")}${externalLink(m.answer, "Typed answer")}</div></article>`,
+ <div class="links"><button type="button" data-writing-sample="${j}" data-writing-kind="question">Question</button>
+ <button type="button" class="secondary" data-writing-sample="${j}" data-writing-kind="answer">Typed answer</button></div></article>`,
       )
       .join("");
   return (
@@ -643,40 +689,21 @@ function material(i) {
     "</p><br>" +
     externalLink(
       "https://www.youtube.com/watch?v=" + day.video.id + "&t=" + day.video.start + "s",
-      "Watch 3 minutes on YouTube",
+      "Watch Speaking example on YouTube",
     ) +
     speakingPractice(day.date)
   );
 }
 function stepControls() {
   if (custom) return "";
-  return (run.step > 0 ? button("previous", "‹ Previous step") : "") +
-    button("redo", "Redo step");
+  return run.step > 0 ? button("previous", "‹ Previous step") : button("redo", "Redo review");
 }
 function session() {
   const i = run.step;
-  if (!remaining(run))
-    return (
-      '<section class="panel"><h2>Time’s up</h2><p>' +
-      labels[i] +
-      " · " +
-      minutes[i] +
-      " minutes</p>" +
-      (i === 2 ? material(i) : "") +
-      '<br><div class="step-controls">' + stepControls() +
-      (i === 0 ? button(custom ? "back-custom" : "back-day", "‹ Back") : "") +
-      button("home", "‹ Home") +
-      (!custom && i === 0 && run.queue.length ? button("more-time", "Keep reviewing", "secondary") : "") +
-      button("next", custom ? "Finish" : nextLabels[i], "primary") +
-      "</div></section>"
-    );
   if (!i) return review();
   return (
-    '<div class="row">' +
     button("home", "‹ Save & go home") +
-    '<span id="clock">' +
-    clockText(remaining(run)) +
-    '</span></div><section class="panel session">' +
+    '<section class="panel session">' +
     bar("Step " + (i + 1) + " of " + ACTIVITIES.length + " · " + labels[i], i, ACTIVITIES.length) +
     material(i) +
     '<div class="step-controls">' + stepControls() +
@@ -707,7 +734,7 @@ function render() {
 function paint() {
   document.body.classList.toggle(
     "reviewing",
-    page === "session" && !run.step && !!run.queue.length && remaining(run) > 0,
+    page === "session" && !run.step && !!run.queue.length,
   );
   $("stage").innerHTML = render();
   if ($("bank-list")) renderBankResults();
@@ -718,10 +745,6 @@ function paint() {
 function act(id) {
   const pick = page === "bank" ? picks.bank : picks.practice;
   if (["home", "back-day", "back-custom", "bank", "custom", "calendar", "recap"].includes(id)) {
-    if (page === "session") {
-      pauseRun();
-      persist();
-    }
     if (id === "home") dayOverride = null;
     if (id === "recap") dayOverride = viewedDay();
     if (id === "custom") picks.practice = {};
@@ -739,6 +762,10 @@ function act(id) {
     if (draft === undefined) delete state.days[day.progressKey];
     else state.days[day.progressKey] = { draft };
     save();
+  } else if (id === "all-topics" && page === "custom") {
+    picks.practice = {};
+    custom = true;
+    begin();
   } else if (id === "tasks") {
     pick.task = pick.criterion = null;
   } else if (id === "criteria") pick.criterion = null;
@@ -756,10 +783,6 @@ function act(id) {
   } else if (page === "session") {
     if (run.step === 0 && id === "previous-card" && reviewOffset < run.history.length) reviewOffset++;
     if (run.step === 0 && id === "next-card" && reviewOffset) reviewOffset--;
-    if (id === "more-time" && !custom && run.step === 0 && !remaining(run)) {
-      run.ends = Date.now() + minutes[0] * MINUTE;
-      persist();
-    }
     if (id === "previous" && !custom && run.step > 0) previousStep();
     if (id === "next") advance();
     if (id === "flip") {
@@ -802,6 +825,11 @@ async function copySpeaking(button) {
 }
 
 document.addEventListener("click", (event) => {
+  const sample = event.target.closest("[data-writing-sample]");
+  if (sample) {
+    openWritingSample(sample);
+    return;
+  }
   const copy = event.target.closest("[data-copy-speaking]");
   if (copy) {
     copySpeaking(copy);
@@ -854,6 +882,11 @@ document.addEventListener("keydown", (e) => {
   } else if (run.back && ["a", "g", "ArrowLeft", "ArrowRight"].includes(e.key))
     act(["a", "ArrowLeft"].includes(e.key) ? "again" : "good");
 });
+$("writing-dialog").addEventListener("close", () => {
+  $("writing-content").replaceChildren();
+  writingOpener?.focus({ preventScroll: true });
+  writingOpener = null;
+});
 let touch;
 document.addEventListener("touchstart", (e) => {
   touch = e.target.closest(".back") && !e.target.closest("button,details") ? e.touches[0] : null;
@@ -872,9 +905,5 @@ setInterval(() => {
     today = date;
     if (page === "home" || page === "calendar") return paint();
   }
-  if ($("clock")) {
-    if (!remaining(run)) paint();
-    else $("clock").textContent = clockText(remaining(run));
-  }
-}, 500);
+}, 60_000);
 paint();

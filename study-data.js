@@ -58,7 +58,72 @@ const SKILL_CARDS = [
     "A complex sentence can have one independent clause and several dependent clauses. Here, ‘The bottles are crushed’ is the main clause, ‘that pass inspection’ identifies which bottles, and ‘before they are washed’ gives the sequence. The defining relative clause takes no commas.",
     "The bottles [[that pass inspection]] are crushed [[before they are washed]].",
     "بطری‌هایی را که در بازرسی تأیید می‌شوند، پیش از شست‌وشو خرد می‌کنند.",
-    "Once the bottles that pass inspection have been crushed, they are washed.", "Use a that-clause to identify the bottles and a before-clause to show the order of the stages."]
+    "Once the bottles that pass inspection have been crushed, they are washed.", "Use a that-clause to identify the bottles and a before-clause to show the order of the stages."],
+  ["of-great-importance", ["t2"], "grammar", "Be of great importance to …", "Express why local libraries matter to students without reliable internet access.",
+    "Use be + of + great/particular + importance + to + the group affected. Use for to introduce a purpose, as in ‘of great importance for improving access’. This formal pattern emphasises why something matters.",
+    "Local libraries are [[of great importance to]] students without reliable internet access.",
+    "کتابخانه‌های محلی برای دانش‌آموزانی که دسترسی مطمئن به اینترنت ندارند اهمیت زیادی دارند.",
+    "Local libraries are particularly important to students without reliable internet access.", "Use a noun phrase after ‘are’ to express how much the libraries matter."],
+  ["only-after-inversion", ["t1", "t2"], "grammar", "Only after … did … · inversion", "Emphasise that cycling overtook bus travel only after 2015.",
+    "After a fronted only after phrase, invert the main clause. In the past simple, use did + subject + base verb. If only after introduces a clause, that clause keeps normal word order.",
+    "[[Only after 2015 did cycling overtake]] bus travel.",
+    "تعداد سفرهای دوچرخه‌سواری تنها پس از سال ۲۰۱۵ از تعداد سفرهای اتوبوسی بیشتر شد.",
+    "It was only after 2015 that cycling overtook bus travel.", "Start by emphasising the time with ‘only’. Put the auxiliary before the main-clause subject."],
+  ["at-no-point-inversion", ["t1"], "grammar", "At no point did … · inversion", "Report that rail’s share stayed at or below 20% throughout the period.",
+    "Use at no point + auxiliary + subject to emphasise that something never happened in the stated period. With did, use the base form of the main verb.",
+    "[[At no point did rail account for]] more than 20% of all journeys.",
+    "در هیچ مقطعی سهم قطار از کل سفرها بیشتر از ۲۰ درصد نبود.",
+    "Rail’s share of all journeys never exceeded 20%.", "Start with a negative time phrase. Put the auxiliary before the subject."],
+  ["not-only-inversion", ["t2"], "grammar", "Not only … but … also · inversion", "Emphasise two advantages of shaded bus stops.",
+    "When not only opens a clause, put the auxiliary or modal before the subject. The clause after but uses normal word order. Keep the two ideas parallel.",
+    "[[Not only do shaded bus stops make]] waiting more comfortable, [[but they also protect]] passengers from the sun.",
+    "ایستگاه‌های اتوبوسِ سایه‌دار نه‌تنها انتظار کشیدن را راحت‌تر می‌کنند، بلکه مسافران را از آفتاب هم محافظت می‌کنند.",
+    "Shaded bus stops make waiting more comfortable and protect passengers from the sun.", "Open with ‘not only’. Check the word order in both clauses."],
+  ["were-to-inversion", ["t2"], "grammar", "Were … to … · inverted hypothetical", "Imagine a possible effect of the city introducing a congestion charge.",
+    "Use were + subject + to-infinitive for a formal hypothetical condition. Use would, could or might in the result clause according to how certain the outcome is.",
+    "[[Were the city to introduce]] a congestion charge, some commuters might switch to public transport.",
+    "اگر شهر برای ورود به محدودهٔ پرترافیک عوارض وضع کند، ممکن است بعضی از افرادی که برای کار رفت‌وآمد می‌کنند به حمل‌ونقل عمومی روی بیاورند.",
+    "If the city introduced a congestion charge, some commuters might switch to public transport.", "Express a hypothetical future without ‘if’. Start with ‘were’."],
+  ["twice-as-many", ["t1"], "grammar", "Twice as many … as …", "Compare 18,000 train commuters with 9,000 bus commuters.",
+    "Use twice as many + plural countable noun + as to compare counts. Use twice as much for amounts and twice as high for levels or rates.",
+    "[[Twice as many commuters travelled by train as by bus]].",
+    "تعداد افرادی که با قطار به محل کار می‌رفتند دو برابر کسانی بود که با اتوبوس می‌رفتند.",
+    "The number of train commuters was double the number of bus commuters.", "Use an ‘as … as’ comparison for a countable noun."],
+  ["having-been-processed", ["t1"], "grammar", "Having been + past participle · process sequence", "Show that the glass is washed before it is melted.",
+    "An opening having been + past participle clause gives an earlier completed action in the passive. The subject of the main clause must be what underwent that action.",
+    "[[Having been washed]], the glass is melted in a furnace.",
+    "شیشه پس از شست‌وشو در کوره ذوب می‌شود.",
+    "Once the glass has been washed, it is melted in a furnace.", "Start with a short passive clause that shows the washing has already happened."],
+  ["where-once-there-is-now", ["t1"], "grammar", "Where … once stood, there is now …", "Describe a map where a car park has replaced an old warehouse.",
+    "Use where + subject + once stood to identify a former feature. Follow with there is or there are to describe what now occupies the same site.",
+    "[[Where a warehouse once stood]], there is now a car park.",
+    "جایی که قبلاً انبار بود، حالا یک پارکینگ قرار دارد.",
+    "A car park now occupies the site of the former warehouse.", "Start with a clause that identifies what used to occupy the site."],
+  ["respectively-pairing", ["t1"], "grammar", "Pair figures with respectively", "Give both recycling rates in one sentence: 42% for Spain and 48% for Italy.",
+    "Use respectively to match each figure to a category in the same order. Put it after the list of figures.",
+    "Spain and Italy recorded recycling rates of [[42% and 48%, respectively]].",
+    "نرخ بازیافت در اسپانیا و ایتالیا به‌ترتیب ۴۲ و ۴۸ درصد بود.",
+    "Spain’s recycling rate was 42%, compared with 48% in Italy.", "List both countries first. Give their figures in the same order and make the pairing explicit."],
+  ["much-as-concession", ["t2"], "grammar", "Much as …, … · concession", "Acknowledge the flexibility of remote work before discussing isolation.",
+    "Use much as + subject + verb to concede a point before stating a contrasting one. This is a more formal alternative to although and keeps normal subject–verb order.",
+    "[[Much as employees value]] the flexibility of remote work, some feel isolated from their colleagues.",
+    "کارکنان برای انعطاف‌پذیری دورکاری ارزش زیادی قائل‌اند، اما بعضی از آن‌ها احساس می‌کنند از همکارانشان دور افتاده‌اند.",
+    "Although employees value the flexibility of remote work, some feel isolated from their colleagues.", "Open with a short concessive phrase using ‘as’ and keep normal subject–verb order."],
+  ["little-point-unless", ["t2"], "grammar", "There is little point in … unless …", "Explain when building a cycle lane would have limited value.",
+    "Use there is little point in + -ing to question the value of an action. Follow unless with a full clause for the condition that would make it worthwhile.",
+    "[[There is little point in building]] a cycle lane [[unless it connects]] to the wider network.",
+    "ساختن یک مسیر دوچرخه‌سواری چندان فایده‌ای ندارد مگر اینکه به شبکهٔ اصلی مسیرهای دوچرخه‌سواری وصل شود.",
+    "A cycle lane is unlikely to be useful if it does not connect to the wider network.", "Start by saying the action has limited value. Use an -ing form, then give the necessary condition."],
+  ["fact-does-not-mean", ["t2"], "grammar", "The fact that … does not mean that …", "Accept that online courses are cheaper and challenge the idea that this makes them less effective.",
+    "Use the fact that + clause as the subject. The second that-clause states the inference you want to challenge. The singular head noun fact takes does.",
+    "[[The fact that]] online courses are cheaper [[does not mean that]] they are less effective.",
+    "این واقعیت که دوره‌های آنلاین ارزان‌ترند به این معنی نیست که تأثیر کمتری دارند.",
+    "Online courses may cost less without being any less effective.", "Begin by accepting the first claim as a fact, then challenge the conclusion drawn from it."],
+  ["reason-why-is-that", ["t2"], "grammar", "One reason why … is that …", "Give one reason why some families avoid public transport.",
+    "Use one reason why + clause to introduce the situation. After is that, give the explanation as a complete clause.",
+    "[[One reason why]] some families avoid public transport [[is that]] fares add up when several people travel together.",
+    "یکی از دلایلی که بعضی خانواده‌ها از حمل‌ونقل عمومی استفاده نمی‌کنند این است که وقتی چند نفر با هم سفر می‌کنند، مجموع کرایه‌ها زیاد می‌شود.",
+    "Some families avoid public transport because the combined fares can be expensive when they travel together.", "Introduce the situation as the subject of the sentence, then explain it in a that-clause."]
 ];
 
 const transitions = new Set(["Body paragraphs", "Conclusions by essay type"]);
@@ -116,22 +181,42 @@ const WRITING_MODELS = {
   },
   freight: {
     title: "UK freight by transport mode", band: "8", question: textLink(CAMBRIDGE_FREIGHT, "QUESTION PAPER 7"),
-    answer: textLink(CAMBRIDGE_FREIGHT, "The line graph illustrates the quantities of goods transported")
+    answer: textLink(CAMBRIDGE_FREIGHT, "The line graph illustrates the quantities of goods transported"),
+    answerEmbed: true,
+    questionText: ["The graph shows the amount of freight carried by road, water, rail and pipeline in the UK from 1974 to 2002. Summarise the main trends and compare the four modes."],
+    questionImage: "https://teach-edu.org/images/articles/content/Teacher/7-2.png",
+    questionImageAlt: "UK freight in millions of tonnes, 1974 to 2002. Road rose from 70 to about 98, and water from around 40 to 65. Rail dipped before returning to about 40. Pipeline rose from about 5 to just over 20.",
+    answerText: [
+      "The line graph compares the amount of freight carried by road, water, rail and pipeline in the United Kingdom between 1974 and 2002. Figures are given in millions of tonnes.",
+      "Overall, road carried the most freight throughout the period, while pipeline carried the least. Road, water and pipeline all finished above their starting levels. Rail recovered from a decline to end close to where it began.",
+      "In 1974, approximately 70 million tonnes of freight were moved by road, compared with around 40 million by either water or rail. By the early 1980s, water had pulled ahead of rail and reached just under 60 million tonnes. It then largely plateaued until the late 1990s, when it rose again to around 65 million. Road freight also increased overall, reaching just under 100 million tonnes in 2002.",
+      "Rail recorded a low of about 30 million tonnes in the 1990s before rising back to around 40 million. The figure for pipelines rose more consistently, from roughly 5 million tonnes to just over 20 million."
+    ]
   },
   migration: {
     title: "Young people moving to cities", band: "7",
     question: textLink(BAND_7_ESSAYS, "Young people are leaving their homes in rural areas"),
-    answer: textLink(BAND_7_ESSAYS, "The comparison of standards of the cities")
+    answer: textLink(BAND_7_ESSAYS, "The comparison of standards of the cities"),
+    locator: "Find Migration to Cities on the source page."
   },
   sports: {
     title: "Why people take part in dangerous sports", band: "7",
     question: textLink(BAND_7_ESSAYS, "Large numbers of people participate in sports"),
-    answer: textLink(BAND_7_ESSAYS, "Today many games are being played all over the world")
+    answer: textLink(BAND_7_ESSAYS, "Today many games are being played all over the world"),
+    locator: "Find Dangerous Sports on the source page."
   },
   regional: {
     title: "Moving businesses to regional areas", band: "8",
     question: textLink(REGIONAL_BUSINESS, "In some countries, governments are encouraging industries and businesses"),
-    answer: textLink(REGIONAL_BUSINESS, "With the dramatic increase in population globally")
+    answer: textLink(REGIONAL_BUSINESS, "With the dramatic increase in population globally"),
+    // IELTS Online Tests blocks embedding. Keep the original source linked and offer a local practice response.
+    questionText: ["Some governments encourage employers to move their operations from major cities to regional areas. Do the advantages of this policy outweigh the disadvantages?"],
+    answerText: [
+      "Several governments offer businesses incentives to move out of major cities. Relocation can make it harder for firms to recruit in the short term, but I believe the benefits are greater when the policy targets places that already have suitable transport and training facilities.",
+      "One advantage is that regional residents gain access to jobs that previously required a long commute or a permanent move. If a food manufacturer opens a plant in a regional town, for example, it can employ local machine operators and place orders with nearby packaging firms. As a result, the benefits can extend beyond the people it employs directly. A wider range of employers can also give young adults a reason to stay after finishing their education, which helps towns retain people who might otherwise leave.",
+      "The main drawback is that a grant may persuade firms to choose locations that are poorly suited to their work. A company that depends on specialist engineers may struggle to fill vacancies if there are few qualified applicants nearby. Employees asked to move may also face a difficult choice if their partners work in the city. Governments can limit these costs by offering support only where there is a credible recruitment plan and by funding training at local colleges. Firms could then open a regional branch first, allowing them to test the location before making a larger investment.",
+      "Overall, the prospect of more varied regional employment outweighs the temporary disruption for businesses and workers. The policy is most likely to succeed when public funding helps firms build on existing local strengths."
+    ]
   }
 };
 
