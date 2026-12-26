@@ -128,12 +128,15 @@ const SKILL_CARDS = [
 
 const transitions = new Set(["Body paragraphs", "Conclusions by essay type"]);
 const processGrammar = new Set(["be transferred to", "be fed into", "once", "after", "before"]);
-const sharedLinkers = new Set(["Overall,", "however", "whereas", "conversely", "In addition,", "Additionally,", "also"]);
+const sharedLinkers = new Set([
+  "Overall,", "however", "whereas", "conversely", "In addition,", "Additionally,", "also",
+  "by contrast", "while", "despite", "compared with", "similarly", "respectively", "so that"
+]);
 
 function classifyWord([deck, use, term]) {
   if (deck === "grammar") {
     const report = ["Non-defining relative clause", "Reduced passive relative clause", "Participle clause of result", "Comparative correlative", "Passive reporting", "What-cleft for emphasis", "Present simple", "Present perfect", "Past simple", "Past perfect", "Future simple with will", "Future perfect"];
-    return ["grammar", report.includes(term) || use === "Time expressions" ? ["t1", "t2"] : ["t2"]];
+    return ["grammar", report.includes(term) || use === "Time expressions" || term === "Quantifier + of whom" ? ["t1", "t2"] : ["t2"]];
   }
   if (deck === "uncountable") return ["lexical", ["t1", "t2"]];
   if (term === "although") return ["grammar", ["t2"]];
