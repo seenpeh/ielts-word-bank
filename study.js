@@ -325,6 +325,7 @@ const deck = `<div class="deck"><i></i><i></i><i>${icon("rewrite", 45)}</i></div
 const labels = ["Leitner flashcards", "Read two Writing examples", "Speaking practice"];
 const nextLabels = ["Continue to Writing examples", "Continue to Speaking", "Finish session"];
 const byId = new Map(STUDY_CARDS.map((x) => [x.id, x]));
+const reviewQuestions = new Map();
 let page = "home",
   custom = false,
   run = null;
@@ -540,7 +541,10 @@ function begin(step, restart = false, selection = custom ? picks.practice : unde
   const first = run.queue[0];
   run.queue = run.queue.filter((id) => byId.has(id) && !state.removed.includes(id));
   run.history = (run.history ?? []).filter((id) => byId.has(id) && !state.removed.includes(id));
-  if (run.queue[0] !== first || !run.queue.length) run.back = false;
+  if (run.queue[0] !== first || !run.queue.length) {
+    run.back = false;
+    delete run.response;
+  }
   page = "session";
   persist();
 }
@@ -588,23 +592,105 @@ function finishPage() {
     "</section>"
   );
 }
-function rate(correct) {
-  if (reviewOffset || !run.back) return;
+function plainExample(text = "") {
+  return text.replace(/\[\[(.*?)\]\]/g, "$1");
+}
+
+function answerKey(text) {
+  return text.trim().toLowerCase().replace(/[‘’]/g, "'").replace(/[.!?,;]+$/, "");
+}
+
+function questionFor(card) {
+  if (reviewQuestions.has(card.id)) return reviewQuestions.get(card.id);
+  const exampleFor = (entry) => entry.example ?? entry.groups?.[0]?.items[0] ?? "";
+  const isSentence = (entry) => Boolean(entry.persianPrompt || entry.groups);
+  const example = exampleFor(card);
+  const marks = [...example.matchAll(/\[\[(.*?)\]\]/g)];
+  const [mark] = marks;
+  const words = /[a-z]+(?:[-’'][a-z]+)*/gi;
+  if (marks.length === 1 && mark[1].match(words)?.[0] === mark[1]) {
+    const before = example.slice(0, mark.index);
+    const after = example.slice(mark.index + mark[0].length);
+    const shown = (before + " " + after).match(words) ?? [];
+    if (!shown.some((word) => answerKey(word) === answerKey(mark[1]))) {
+      const question = { answer: mark[1], before, after };
+      reviewQuestions.set(card.id, question);
+      return question;
+    }
+  }
+
+  const sentence = isSentence(card);
+  const optionText = (entry) => sentence ? plainExample(exampleFor(entry)) : entry.title;
+  const answer = optionText(card);
+  const options = [answer];
+  const used = new Set([answer, plainExample(card.alternate),
+    ...(card.groups ?? []).flatMap((group) => group.items.map(plainExample))].map(answerKey));
+  const prompt = card.persianPrompt ?? card.persian;
+  const relatedness = (entry) => Number(entry.criterion === card.criterion)
+    + Number(entry.tasks.some((task) => card.tasks.includes(task)));
+  const peers = STUDY_CARDS.filter((entry) => isSentence(entry) === sentence
+    && (entry.persianPrompt ?? entry.persian) !== prompt
+    && (sentence || entry.category !== card.category));
+  for (const entry of shuffle(peers).sort((a, b) => relatedness(b) - relatedness(a))) {
+    const option = optionText(entry);
+    const key = answerKey(option);
+    if (!key || used.has(key)) continue;
+    used.add(key);
+    options.push(option);
+    if (options.length === 3) break;
+  }
+  const question = answer && options.length === 3 ? { answer, options: shuffle(options), sentence } : null;
+  reviewQuestions.set(card.id, question);
+  return question;
+}
+
+function renderQuestion(question, instruction) {
+  const reveal = button("flip", "Show answer");
+  if (!question) return `<p class="flashcard-instruction">Say it in English. ${escapeHTML(instruction)}</p>${reveal}`;
+  if (question.options) {
+    const label = question.sentence ? "Choose the matching English sentence." : "Choose the matching English expression.";
+    return `<form id="flashcard-question" aria-labelledby="question-label">
+      <p class="flashcard-instruction" id="question-label">${label}</p>
+      <div class="quiz-options">${question.options.map((option) =>
+        `<button type="submit" class="choice" name="choice" value="${escapeHTML(option)}">${escapeHTML(option)}</button>`,
+      ).join("")}</div>
+    </form>${reveal}`;
+  }
+  return `<form id="flashcard-question" aria-labelledby="question-label">
+    <p class="flashcard-instruction" id="question-label">Fill the blank with one word.</p>
+    <p class="quiz-sentence" id="quiz-sentence">${escapeHTML(question.before)}<span class="sr-only">blank</span><span aria-hidden="true" class="quiz-blank">____</span>${escapeHTML(question.after)}</p>
+    <div class="quiz-entry">
+      <input type="text" name="word" aria-label="Missing word" aria-describedby="quiz-sentence" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <button type="submit" class="primary">Check answer</button>
+    </div>
+  </form>${reveal}`;
+}
+
+function isRetry() {
+  return run.repeated.includes(run.queue[0]);
+}
+
+function finishCard(correct) {
+  if (reviewOffset || !run.back || isRetry() !== (correct === undefined)) return;
   const id = run.queue.shift();
   run.history.push(id);
-  const promoted = run.promoted ?? [];
-  const upcoming = state.prog[id]?.due > localDate();
-  if (!correct || (!upcoming && !promoted.includes(id))) {
-    const box = correct ? Math.min((state.prog[id]?.box ?? 0) + 1, INTERVALS.length - 1) : 0;
-    state.prog[id] = { box, due: dueDate(INTERVALS[box]) };
-    run.promoted = correct ? [...promoted, id] : promoted.filter((card) => card !== id);
+  if (correct === undefined) run.retryCount = (run.retryCount ?? 0) + 1;
+  else {
+    const promoted = run.promoted ?? [];
+    const upcoming = state.prog[id]?.due > localDate();
+    if (!correct || (!upcoming && !promoted.includes(id))) {
+      const box = correct ? Math.min((state.prog[id]?.box ?? 0) + 1, INTERVALS.length - 1) : 0;
+      state.prog[id] = { box, due: dueDate(correct ? INTERVALS[box] : 1) };
+      run.promoted = correct ? [...promoted, id] : promoted.filter((card) => card !== id);
+    }
+    run.count++;
+    if (correct) run.good++;
+    else {
+      run.repeated.push(id);
+      run.queue.push(id);
+    }
   }
-  run.count++;
-  if (correct) run.good++;
-  else if (!run.repeated.includes(id)) {
-    run.repeated.push(id);
-    run.queue.push(id);
-  }
+  delete run.response;
   run.back = false;
   persist();
   if (!run.queue.length) advance();
@@ -641,38 +727,40 @@ function review() {
     "</small></p>" +
     (past ? "" : visibilityButton(x)) +
     "</details>";
-  const total = run.count + run.queue.length;
+  const retry = !past && isRetry();
+  const question = questionFor(x);
+  const checked = !past && run.response !== undefined;
+  const feedback = checked && question
+    ? answerKey(run.response) === answerKey(question.answer)
+      ? '<p class="quiz-feedback correct">Correct.</p>'
+      : `<p class="quiz-feedback">Expected answer<br><strong>${escapeHTML(question.answer)}</strong></p>`
+    : "";
+  const controls = retry || checked
+    ? button("continue-review", "Continue", "primary")
+    : button("again", "I don’t know", "secondary") + button("good", "I know", "primary");
+  const completed = run.count + (run.retryCount ?? 0);
+  const total = completed + run.queue.length;
   return (
     '<section class="review" aria-label="Flashcards"><div class="row">' +
     button("home", "‹ Home") +
     "<span>" +
-    (run.count + 1 - reviewOffset) +
+    (completed + 1 - reviewOffset) +
     " of " +
     total +
     "</span></div>" +
     '<progress aria-label="Cards reviewed" value="' +
-    run.count +
+    completed +
     '" max="' +
     total +
     '"></progress>' +
     '<div class="study-space ' +
     (run.back ? "back" : "") +
     '" aria-live="polite">' +
-    (past
-      ? prompt + answer
-      : run.back
-      ? prompt +
-        answer +
-        '<div class="actions">' +
-        button("again", "I don’t know", "secondary") +
-        button("good", "I know", "primary") +
-        "</div>"
-      : '<div data-go="flip">' +
-        prompt +
-        `<p class="flashcard-instruction">Say it in English. ${escapeHTML(instruction)}</p>` +
-        '<div class="actions">' +
-        button("flip", "Show answer", "primary") +
-        "</div></div>") +
+    prompt +
+    (retry ? '<p class="retry-label">Same-day retry</p>' : "") +
+    (past ? answer : run.back
+      ? feedback + answer + '<div class="actions">' + controls + "</div>"
+      : renderQuestion(question, instruction)) +
     '</div><div class="step-controls center">' +
     (reviewOffset < run.history.length ? button("previous-card", "‹ Previous card") : "") +
     (past
@@ -786,7 +874,7 @@ function paint() {
   window.scrollTo(0, 0);
   if (page === "finished" && !custom) celebrateDay($("celebrate"));
 }
-function act(id) {
+function act(id, response) {
   const pick = page === "bank" ? picks.bank : picks.practice;
   if (["home", "back-day", "back-custom", "bank", "cheat-sheet", "custom", "calendar", "recap"].includes(id)) {
     if (id === "home") dayOverride = null;
@@ -836,11 +924,19 @@ function act(id) {
     if (run.step === 0 && id === "next-card" && reviewOffset) reviewOffset--;
     if (id === "previous" && !custom && run.step > 0) previousStep();
     if (id === "next") advance();
-    if (id === "flip") {
+    if (id === "flip" && run.step === 0 && run.queue.length && !reviewOffset && !run.back) {
+      if (response !== undefined) run.response = response;
       run.back = true;
       persist();
     }
-    if (id === "good" || id === "again") rate(id === "good");
+    if (id === "continue-review" && !reviewOffset && run.back) {
+      if (isRetry()) finishCard();
+      else if (run.response !== undefined) {
+        const question = questionFor(byId.get(run.queue[0]));
+        finishCard(answerKey(run.response) === answerKey(question.answer));
+      }
+    }
+    if ((id === "good" || id === "again") && run.response === undefined) finishCard(id === "good");
   }
   paint();
 }
@@ -915,11 +1011,20 @@ document.addEventListener("click", (event) => {
     } else {
       run.queue.shift();
       run.back = false;
+      delete run.response;
       persist();
       paint();
     }
     $("announcement").textContent = restore ? "Card restored." : "Card removed. Restore it in the Word Bank.";
   } else act(go);
+});
+document.addEventListener("submit", (event) => {
+  if (event.target.id !== "flashcard-question") return;
+  event.preventDefault();
+  const response = event.submitter?.name === "choice"
+    ? event.submitter.value
+    : event.target.elements.word?.value.trim();
+  if (response) act("flip", response);
 });
 document.addEventListener("change", (e) => {
   if (e.target.id === "show-removed") {
@@ -934,12 +1039,12 @@ document.addEventListener("input", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
-  if (reviewOffset || !document.body.classList.contains("reviewing") || e.repeat || e.metaKey || e.ctrlKey || e.altKey)
+  if (reviewOffset || !document.body.classList.contains("reviewing") || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey)
     return;
-  if (!run.back && [" ", "Enter"].includes(e.key) && !e.target.closest("button")) {
+  if (!run.back && [" ", "Enter"].includes(e.key) && !e.target.closest("button,input")) {
     e.preventDefault();
     act("flip");
-  } else if (run.back && ["a", "g", "ArrowLeft", "ArrowRight"].includes(e.key))
+  } else if (run.back && run.response === undefined && !isRetry() && ["a", "g", "ArrowLeft", "ArrowRight"].includes(e.key))
     act(["a", "ArrowLeft"].includes(e.key) ? "again" : "good");
 });
 $("writing-dialog").addEventListener("close", () => {
@@ -949,7 +1054,7 @@ $("writing-dialog").addEventListener("close", () => {
 });
 let touch;
 document.addEventListener("touchstart", (e) => {
-  touch = e.target.closest(".back") && !e.target.closest("button,details") ? e.touches[0] : null;
+  touch = e.target.closest(".back") && run.response === undefined && !isRetry() && !e.target.closest("button,details") ? e.touches[0] : null;
 });
 document.addEventListener("touchend", (e) => {
   if (!touch || !document.body.classList.contains("reviewing")) return;

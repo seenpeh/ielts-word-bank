@@ -728,7 +728,40 @@ body.reviewing #stage {
   text-align: left;
 }
 .study-space [data-go="flip"] {
-  cursor: pointer;
+  justify-self: center;
+  margin-top: 10px;
+}
+.quiz-options,
+.quiz-entry {
+  max-width: 34rem;
+  margin: 16px auto 0;
+}
+.quiz-entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.quiz-entry input {
+  width: min(100%, 13rem);
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--rim);
+  border-radius: 18px;
+  background: var(--control);
+  color: var(--ink);
+}
+.study-space .quiz-sentence {
+  color: var(--ink);
+}
+.quiz-blank,
+.quiz-feedback.correct {
+  color: var(--accent);
+  font-weight: 650;
+}
+.study-space .retry-label {
+  font-size: 14px;
+  font-weight: 620;
 }
 #stage .review .primary,
 #stage .review .secondary {
