@@ -166,63 +166,6 @@ const STUDY_CARDS = [
   }))
 ];
 
-const SAMPLE_PDF = "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf";
-const MEDIA_TRANSCRIPT = "https://www.ielts.edu.vn/noi-dung/bai-mau-ielts-writing-task-1-radio-and-television-audiences-line-graph.html";
-const BRICKS_TRANSCRIPT = "https://assets.ctfassets.net/unrdeg6se4ke/6oqu4QB4gp2zGcQLfWuzWz/e03846373a86a36e6160b62c1dd15f3e/IELTS_Academic_Writing_Task_1_-_Sample_task_2_-_Answers.pdf";
-const BAND_7_ESSAYS = "https://www.ieltsbuddy.com/ielts-band-7-essay-samples.html";
-const CAMBRIDGE_FREIGHT = "https://teach-edu.org/1-line-graph-questions--ielts-past-papers-sample-papers-writing-task-1-line-graph";
-const REGIONAL_BUSINESS = "https://ieltsonlinetests.com/band-8-essay-samples/band-8-essay-sample";
-const textLink = (page, excerpt) => page + "#:~:text=" + encodeURIComponent(excerpt);
-const WRITING_MODELS = {
-  media: {
-    title: "Radio and television audiences", band: "7", question: SAMPLE_PDF + "#page=4",
-    answer: textLink(MEDIA_TRANSCRIPT, "The bold graph shows the television audiences throughout the day")
-  },
-  bricks: {
-    title: "How bricks are manufactured", band: "7", question: SAMPLE_PDF + "#page=5",
-    answer: BRICKS_TRANSCRIPT
-  },
-  freight: {
-    title: "UK freight by transport mode", band: "8", question: textLink(CAMBRIDGE_FREIGHT, "QUESTION PAPER 7"),
-    answer: textLink(CAMBRIDGE_FREIGHT, "The line graph illustrates the quantities of goods transported"),
-    answerEmbed: true,
-    questionText: ["The graph shows the amount of freight carried by road, water, rail and pipeline in the UK from 1974 to 2002. Summarise the main trends and compare the four modes."],
-    questionImage: "https://teach-edu.org/images/articles/content/Teacher/7-2.png",
-    questionImageAlt: "UK freight in millions of tonnes, 1974 to 2002. Road rose from 70 to about 98, and water from around 40 to 65. Rail dipped before returning to about 40. Pipeline rose from about 5 to just over 20.",
-    answerText: [
-      "The line graph compares the amount of freight carried by road, water, rail and pipeline in the United Kingdom between 1974 and 2002. Figures are given in millions of tonnes.",
-      "Overall, road carried the most freight throughout the period, while pipeline carried the least. Road, water and pipeline all finished above their starting levels. Rail recovered from a decline to end close to where it began.",
-      "In 1974, approximately 70 million tonnes of freight were moved by road, compared with around 40 million by either water or rail. By the early 1980s, water had pulled ahead of rail and reached just under 60 million tonnes. It then largely plateaued until the late 1990s, when it rose again to around 65 million. Road freight also increased overall, reaching just under 100 million tonnes in 2002.",
-      "Rail recorded a low of about 30 million tonnes in the 1990s before rising back to around 40 million. The figure for pipelines rose more consistently, from roughly 5 million tonnes to just over 20 million."
-    ]
-  },
-  migration: {
-    title: "Young people moving to cities", band: "7",
-    question: textLink(BAND_7_ESSAYS, "Young people are leaving their homes in rural areas"),
-    answer: textLink(BAND_7_ESSAYS, "The comparison of standards of the cities"),
-    locator: "Find Migration to Cities on the source page."
-  },
-  sports: {
-    title: "Why people take part in dangerous sports", band: "7",
-    question: textLink(BAND_7_ESSAYS, "Large numbers of people participate in sports"),
-    answer: textLink(BAND_7_ESSAYS, "Today many games are being played all over the world"),
-    locator: "Find Dangerous Sports on the source page."
-  },
-  regional: {
-    title: "Moving businesses to regional areas", band: "8",
-    question: textLink(REGIONAL_BUSINESS, "In some countries, governments are encouraging industries and businesses"),
-    answer: textLink(REGIONAL_BUSINESS, "With the dramatic increase in population globally"),
-    // IELTS Online Tests blocks embedding. Keep the original source linked and offer a local practice response.
-    questionText: ["Some governments encourage employers to move their operations from major cities to regional areas. Do the advantages of this policy outweigh the disadvantages?"],
-    answerText: [
-      "Several governments offer businesses incentives to move out of major cities. Relocation can make it harder for firms to recruit in the short term, but I believe the benefits are greater when the policy targets places that already have suitable transport and training facilities.",
-      "One advantage is that regional residents gain access to jobs that previously required a long commute or a permanent move. If a food manufacturer opens a plant in a regional town, for example, it can employ local machine operators and place orders with nearby packaging firms. As a result, the benefits can extend beyond the people it employs directly. A wider range of employers can also give young adults a reason to stay after finishing their education, which helps towns retain people who might otherwise leave.",
-      "The main drawback is that a grant may persuade firms to choose locations that are poorly suited to their work. A company that depends on specialist engineers may struggle to fill vacancies if there are few qualified applicants nearby. Employees asked to move may also face a difficult choice if their partners work in the city. Governments can limit these costs by offering support only where there is a credible recruitment plan and by funding training at local colleges. Firms could then open a regional branch first, allowing them to test the location before making a larger investment.",
-      "Overall, the prospect of more varied regional employment outweighs the temporary disruption for businesses and workers. The policy is most likely to succeed when public funding helps firms build on existing local strengths."
-    ]
-  }
-};
-
 const SPEAKING_MODELS = {
   flow: { id: "XwgskILvIfU", title: "Fluency and coherence" },
   grammar: { id: "7HnmrjPz06I", title: "Grammatical range and accuracy" },
@@ -233,38 +176,38 @@ const SPEAKING_MODELS = {
   kopi: { id: "-ifJ2wscElY", title: "Kopi · Part 3", band: "8" }
 };
 
-// Each day has one task and criterion and a focus for each source.
+// Each lesson pairs a Writing criterion with a Speaking example.
 const DAY_ROWS = [
-  ["t1", "cohesion", "media", "Find the phrase that introduces the contrast between the two peaks.", "migration", "Compare the position at the end of the introduction with the conclusion.", "flow", 12, "Listen for how a candidate moves from their answer to a reason."],
-  ["t2", "cohesion", "bricks", "Look for a clear overview. Draft one if the script’s opening leaves it unclear.", "migration", "Trace how the writer moves from reasons for migrating to the drawbacks.", "flow", 82, "Listen for how the Band 8 speaker develops a point without drifting."],
-  ["t1", "cohesion", "bricks", "Find the expression that moves the description from one stage to the next.", "sports", "Notice how the writer shifts from reasons for taking part to safety measures.", "flow", 12, "Notice the signpost that tells you why an example is coming."],
-  ["t2", "cohesion", "media", "Trace references to the same audience over two sentences.", "sports", "Pick a paragraph and identify the claim, reason and example.", "flow", 82, "Listen for a reference to an earlier idea that helps the answer flow."],
-  ["t1", "lexical", "media", "Find one expression for a high point and check it against the graph.", "migration", "Find two expressions the writer uses to describe employment or education.", "words", 0, "Listen for one precise phrase you could adapt when you speak."],
-  ["t2", "lexical", "bricks", "Choose a precise verb for one process stage and check what it acts on.", "migration", "Pick one familiar word used in a precise collocation.", "words", 0, "Listen for how a speaker expresses a specific meaning with a short phrase."],
-  ["t1", "grammar", "bricks", "Find a passive and identify which material receives the action.", "sports", "Find a modal verb and explain how it changes the strength of the claim.", "grammar", 12, "Listen for a subordinate clause and identify its main clause."],
-  ["t2", "grammar", "media", "Find a comparison and check that the two figures use the same units.", "sports", "Find a sentence that combines two ideas and identify the connecting structure.", "grammar", 101, "Listen for how the Band 8 speaker controls a longer sentence."],
-  ["t1", "lexical", "media", "Find two phrases that describe rising or falling audience figures.", "migration", "Identify one detail that directly supports the writer’s overall judgement.", "sound", 0, "Listen for the stressed word in a comparison."],
-  ["t2", "lexical", "bricks", "Name the first and last stages and check them against the response.", "regional", "Find one precise collocation the writer uses to develop an idea.", "kopi", 0, "Notice how an explanation extends beyond the initial answer."],
-  ["t2", "cohesion", "media", "Check what a reference word points to in the preceding sentence.", "sports", "Look at the opening of the safety paragraph and find the words that connect it to the previous discussion.", "flow", 12, "Notice which linking expression contributes most to clarity."],
-  ["t1", "lexical", "freight", "Find the starting and ending quantities reported for a single transport mode.", "migration", "Find a precise expression for the cost of living or competition for jobs.", "words", 0, "Listen for a precise word replacing a more general one."],
-  ["t2", "grammar", "bricks", "Find a sentence where sequence is expressed through clause structure.", "migration", "Identify a dependent clause and the idea it qualifies.", "grammar", 101, "Listen for where a complex clause ends and the main idea resumes."],
-  ["t1", "cohesion", "bricks", "Find where two stages could be joined more clearly.", "sports", "Pick a transition whose meaning is contrast rather than addition.", "flow", 12, "Listen for how a contrast is introduced and resolved."],
-  ["t2", "lexical", "media", "Link one trend verb to the actual shape of the line.", "sports", "Find a phrase that describes how players qualify to take part.", "words", 0, "Listen for a phrase that narrows or qualifies a claim."],
-  ["t1", "grammar", "media", "Check the subject and verb of one sentence about a past trend.", "migration", "Find a comparative structure and identify the two things compared.", "grammar", 12, "Listen for accurate tense or agreement in a longer answer."],
-  ["t2", "cohesion", "bricks", "Find one detail that helps the reader reconstruct the whole process.", "sports", "Find a risk the writer recognises and the measure they propose to reduce it.", "flow", 82, "Listen for how a speaker qualifies their own position."],
-  ["t2", "cohesion", "freight", "Check which transport modes the writer compares in the same paragraph.", "regional", "Identify the function of each body paragraph in a few words.", "monika", 0, "Listen for which sentence a supporting detail develops."],
-  ["t1", "grammar", "media", "Read the examiner’s comments on verb forms and find a sentence where you would change the tense.", "sports", "Check if the last paragraph is consistent with the opening.", "sound", 0, "Listen for how stress highlights important information."],
-  ["t2", "grammar", "bricks", "Find what an -ing or participle phrase refers to.", "sports", "Identify one structure used to present a possibility rather than a certainty.", "grammar", 101, "Listen for how verb forms distinguish possibility from fact."],
-  ["t2", "lexical", "media", "Locate a countable measurement and check how the quantity is expressed.", "migration", "Pick one noun phrase and think of a natural verb that goes with it.", "words", 0, "Listen for one natural verb–noun combination."],
-  ["t1", "cohesion", "media", "Read two adjacent sentences and identify what links them.", "sports", "Spot a paragraph that could be split when the subject changes.", "flow", 12, "Listen for the moment the speaker changes to a related point."],
-  ["t2", "lexical", "bricks", "Identify a stage the answer gives extra detail about and assess its importance.", "migration", "Check how the answer covers both the benefits and the negative impacts.", "hendrik", 0, "Listen for a direct answer to the question before supporting detail."],
-  ["t1", "grammar", "bricks", "Find one short sequence and rewrite it using once or before.", "sports", "Choose a short sentence and see if joining it to a neighbour clarifies the link.", "grammar", 12, "Listen for the relationship expressed by a connecting clause."],
-  ["t2", "lexical", "freight", "Check plateaued against the line it describes. Explain why remain stable would also fit that stretch.", "migration", "Find one word that conveys degree or scale accurately.", "words", 0, "Listen for a word that makes the degree of a claim clearer."],
-  ["t2", "cohesion", "bricks", "Find where subject repetition helps the reader track the material through successive stages.", "sports", "Read the cohesion feedback and identify the main point of each body paragraph.", "flow", 82, "Listen for a reference that makes a repeated noun unnecessary."],
-  ["t1", "lexical", "media", "Check the wording of one estimate against the graph.", "migration", "Pick one well-chosen collocation and note the topic where you could reuse it.", "sound", 0, "Listen to how the speaker groups words around an important detail."],
-  ["t2", "grammar", "bricks", "Choose a passive clause and rewrite it in the active voice to check who does the action.", "regional", "Find a complex sentence, then check clause boundaries and punctuation.", "grammar", 101, "Listen for a change of structure between neighbouring sentences."],
-  ["t2", "cohesion", "freight", "Explain in one sentence whether the response captures the main comparison.", "migration", "Trace a phrase in the conclusion back to the body paragraph it refers to.", "flow", 82, "Listen for how supporting details contribute to one overall answer."],
-  ["t2", "grammar", "bricks", "Find one sentence worth emulating and explain why its structure suits a process.", "sports", "Compare one strength and one improvement from the examiner’s grammar comments.", "grammar", 101, "Choose one natural structure to practise in your own spoken answer."]
+  ["t1","cohesion","flow",12,"Listen for how a candidate moves from their answer to a reason."],
+  ["t2","cohesion","flow",82,"Listen for how the Band 8 speaker develops a point without drifting."],
+  ["t1","cohesion","flow",12,"Notice the signpost that tells you why an example is coming."],
+  ["t2","cohesion","flow",82,"Listen for a reference to an earlier idea that helps the answer flow."],
+  ["t1","lexical","words",0,"Listen for one precise phrase you could adapt when you speak."],
+  ["t2","lexical","words",0,"Listen for how a speaker expresses a specific meaning with a short phrase."],
+  ["t1","grammar","grammar",12,"Listen for a subordinate clause and identify its main clause."],
+  ["t2","grammar","grammar",101,"Listen for how the Band 8 speaker controls a longer sentence."],
+  ["t1","lexical","sound",0,"Listen for the stressed word in a comparison."],
+  ["t2","lexical","kopi",0,"Notice how an explanation extends beyond the initial answer."],
+  ["t2","cohesion","flow",12,"Notice which linking expression contributes most to clarity."],
+  ["t1","lexical","words",0,"Listen for a precise word replacing a more general one."],
+  ["t2","grammar","grammar",101,"Listen for where a complex clause ends and the main idea resumes."],
+  ["t1","cohesion","flow",12,"Listen for how a contrast is introduced and resolved."],
+  ["t2","lexical","words",0,"Listen for a phrase that narrows or qualifies a claim."],
+  ["t1","grammar","grammar",12,"Listen for accurate tense or agreement in a longer answer."],
+  ["t2","cohesion","flow",82,"Listen for how a speaker qualifies their own position."],
+  ["t2","cohesion","monika",0,"Listen for which sentence a supporting detail develops."],
+  ["t1","grammar","sound",0,"Listen for how stress highlights important information."],
+  ["t2","grammar","grammar",101,"Listen for how verb forms distinguish possibility from fact."],
+  ["t2","lexical","words",0,"Listen for one natural verb–noun combination."],
+  ["t1","cohesion","flow",12,"Listen for the moment the speaker changes to a related point."],
+  ["t2","lexical","hendrik",0,"Listen for a direct answer to the question before supporting detail."],
+  ["t1","grammar","grammar",12,"Listen for the relationship expressed by a connecting clause."],
+  ["t2","lexical","words",0,"Listen for a word that makes the degree of a claim clearer."],
+  ["t2","cohesion","flow",82,"Listen for a reference that makes a repeated noun unnecessary."],
+  ["t1","lexical","sound",0,"Listen to how the speaker groups words around an important detail."],
+  ["t2","grammar","grammar",101,"Listen for a change of structure between neighbouring sentences."],
+  ["t2","cohesion","flow",82,"Listen for how supporting details contribute to one overall answer."],
+  ["t2","grammar","grammar",101,"Choose one natural structure to practise in your own spoken answer."]
 ];
 
 const PLAN_START = "2026-12-21";
@@ -272,13 +215,12 @@ const DAY_MS = 86_400_000;
 // Keep the original lesson numbers so progress still match their lessons.
 const PLAN_LESSONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 11, 12, 15, 16, 20, 19, 29, 30];
 const STUDY_DAYS = PLAN_LESSONS.map((lesson, index) => {
-  const [task, criterion, task1, task1Focus, task2, task2Focus, video, start, listening] =
+  const [task, criterion, video, start, listening] =
     DAY_ROWS[lesson - 1];
   return {
     date: new Date(Date.parse(PLAN_START) + index * DAY_MS).toISOString().slice(0, 10),
     progressKey: lesson - 1,
     task, criterion,
-    writing: [[WRITING_MODELS[task1], task1Focus], [WRITING_MODELS[task2], task2Focus]],
     video: { ...SPEAKING_MODELS[video], start, listening }
   };
 });

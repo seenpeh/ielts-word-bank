@@ -3,7 +3,7 @@
 const STORAGE_KEY = "ielts-wordbank-v1";
 const INTERVALS = [0, 1, 3, 7, 14, 30];
 const REVIEW_TARGET = 24;
-const ACTIVITIES = ["review", "samples", "speaking"];
+const ACTIVITIES = ["review", "speaking"];
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -12,7 +12,6 @@ const picks = { practice: {}, bank: {} };
 let dayOverride = null;
 let bankQuery = "";
 let showRemoved = false;
-let writingOpener;
 let cheatSection = "work";
 let customBack = "back-custom";
 
@@ -21,16 +20,22 @@ function loadState() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
     const days = saved.days || {};
     if (saved.sessionSteps !== ACTIVITIES.length) {
-      // The old step 2 was the drill. Keep an in-progress Speaking step.
+      // Speaking was step 2 in the three-step plan and step 3 before that.
+      const oldSpeakingStep = saved.sessionSteps === 3 ? 2 : 3;
       for (const record of Object.values(days)) {
-        if (record.run?.step === 2) record.run = null;
-        if (record.run?.step === 3) record.run.step = 2;
-        if (record.pausedSteps) {
-          const speaking = record.pausedSteps[3];
-          delete record.pausedSteps[2];
-          delete record.pausedSteps[3];
-          if (speaking) record.pausedSteps[2] = { ...speaking, step: 2 };
-          if (!record.run && speaking) record.run = record.pausedSteps[2];
+        delete record.samples;
+        if (record.run?.step === oldSpeakingStep) record.run.step = 1;
+        else if (record.run?.step > 0) record.run = null;
+        const paused = record.pausedSteps;
+        if (paused) {
+          const speaking = paused[oldSpeakingStep];
+          delete paused[1];
+          delete paused[2];
+          delete paused[3];
+          if (speaking) {
+            paused[1] = { ...speaking, step: 1 };
+            record.run ??= paused[1];
+          }
         }
       }
     }
@@ -322,8 +327,7 @@ const icon = (name, size = 21) =>
   `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[name]}"/></svg>`;
 const button = (id, text, cls = "link") => `<button data-go="${id}" class="${cls}">${text}</button>`;
 const deck = `<div class="deck"><i></i><i></i><i>${icon("rewrite", 45)}</i></div>`;
-const labels = ["Leitner flashcards", "Read two Writing examples", "Speaking practice"];
-const nextLabels = ["Continue to Writing examples", "Continue to Speaking", "Finish session"];
+const labels = ["Leitner flashcards", "Speaking practice"];
 const byId = new Map(STUDY_CARDS.map((x) => [x.id, x]));
 const reviewQuestions = new Map();
 let page = "home",
@@ -425,11 +429,11 @@ function home() {
         " complete</h1><p>" +
         (completed === planLength
           ? `All ${planLength} days complete!`
-          : "You can revisit the examples anytime.") +
+          : "You can revisit Speaking practice anytime.") +
         "</p><br>" +
         '<div class="step-controls">' +
         button("start", record.run ? "Continue replay" : "Redo session", "primary") +
-        button("recap", "Revisit materials", "secondary") + reset + "</div>"
+        button("recap", "Revisit Speaking practice", "secondary") + reset + "</div>"
       : '<div class="hero">' + title + deck + '</div><div class="step-controls">' + start + reset + "</div>") +
     "</section>" + links
   );
@@ -703,7 +707,7 @@ function review() {
       '<section class="panel"><h2>No flashcards left</h2><br>' +
       '<div class="step-controls">' + stepControls() +
       (custom ? button(customBack, "‹ Back", "primary")
-        : button("back-day", "‹ Back") + button("next", nextLabels[0], "primary")) +
+        : button("back-day", "‹ Back") + button("next", "Continue to Speaking", "primary")) +
       "</div></section>"
     );
   const taskLabel = x.tasks.length > 1 ? "Task 1 &amp; Task 2" : TASKS[x.tasks[0]].name;
@@ -767,55 +771,17 @@ function review() {
       ? button("next-card", "Next card →", "secondary")
       : (run.history.length ? "" : button(custom ? customBack : "back-day", "‹ Back")) +
         stepControls() +
-        button("next", custom ? "End review" : "Skip to Writing examples →")) +
+        button("next", custom ? "End review" : "Skip to Speaking →")) +
     "</div></section>"
   );
 }
-function openWritingSample(opener) {
-  const index = Number(opener.dataset.writingSample);
-  const [sample] = focus().writing[index];
-  const isAnswer = opener.dataset.writingKind === "answer";
-  const text = isAnswer ? sample.answerText : sample.questionText;
-  const sourceLabel = isAnswer ? `Band ${sample.band} answer` : "Question";
-  const label = isAnswer && text ? "Practice answer" : sourceLabel;
-  const url = isAnswer ? sample.answer : sample.question;
-  const isPDF = new URL(url).pathname.endsWith(".pdf");
-  const frame = `<iframe title="${escapeHTML(`${sample.title} · ${sourceLabel}`)}" src="${escapeHTML(url)}"${isPDF ? "" : ' sandbox="allow-same-origin allow-scripts"'}${text ? ' loading="lazy"' : ""}></iframe>`;
-  const image = !isAnswer && sample.questionImage
-    ? `<img src="${escapeHTML(sample.questionImage)}" alt="${escapeHTML(sample.questionImageAlt)}">`
-    : "";
-  $("writing-kind").textContent = `Task ${index + 1} · ${label}`;
-  $("writing-title").textContent = sample.title;
-  $("writing-source").innerHTML =
-    (sample.locator ? `<p>${escapeHTML(sample.locator)}</p>` : "") +
-    externalLink(url, text && isAnswer ? `Open Band ${sample.band} source` : "Open source in new tab");
-  $("writing-content").innerHTML = text
-    ? `<div class="writing-text">${text.map((paragraph) => `<p>${escapeHTML(paragraph)}</p>`).join("")}${image}</div>` +
-      (isAnswer && sample.answerEmbed
-        ? `<details><summary>View published Band ${sample.band} answer</summary><p>Find Question Paper 7 on the source page.</p>${frame}</details>`
-        : "")
-    : frame;
-  writingOpener = opener;
-  $("writing-dialog").showModal();
-}
-function material(i) {
+function speakingMaterial() {
   const day = focus();
-  if (i === 1)
-    return day.writing
-      .map(
-        (
-          [m, f],
-          j,
-        ) => `<article><b>Task ${j + 1} · Band ${m.band} · ${escapeHTML(m.title)}</b><p>${escapeHTML(f)}</p>
- <div class="links"><button type="button" data-writing-sample="${j}" data-writing-kind="question">Question</button>
- <button type="button" class="secondary" data-writing-sample="${j}" data-writing-kind="answer">Typed answer</button></div></article>`,
-      )
-      .join("");
   return (
     "<h2>" +
     escapeHTML(day.video.title) +
     "</h2><p>" +
-    escapeHTML(day.listening) +
+    escapeHTML(day.video.listening) +
     "</p><br>" +
     externalLink(
       "https://www.youtube.com/watch?v=" + day.video.id + "&t=" + day.video.start + "s",
@@ -835,9 +801,9 @@ function session() {
     button("home", "‹ Save & go home") +
     '<section class="panel session">' +
     bar("Step " + (i + 1) + " of " + ACTIVITIES.length + " · " + labels[i], i, ACTIVITIES.length) +
-    material(i) +
+    speakingMaterial() +
     '<div class="step-controls">' + stepControls() +
-    button("next", nextLabels[i], "primary") +
+    button("next", "Finish session", "primary") +
     "</div></section>"
   );
 }
@@ -853,9 +819,7 @@ function render() {
     button("back-day", "‹ Back") + "<h2>" +
     formatDue(focus().date) +
     "</h2>" +
-    [1, 2]
-      .map((i) => "<details><summary>" + labels[i] + "</summary>" + material(i) + "</details>")
-      .join("");
+    speakingMaterial();
   return (
     header +
     '<section class="panel">' +
@@ -981,11 +945,6 @@ document.addEventListener("click", (event) => {
     $("cheat-content").innerHTML = cheatContent();
     return;
   }
-  const sample = event.target.closest("[data-writing-sample]");
-  if (sample) {
-    openWritingSample(sample);
-    return;
-  }
   const copy = event.target.closest("[data-copy-speaking]");
   if (copy) {
     copySpeaking(copy);
@@ -1046,11 +1005,6 @@ document.addEventListener("keydown", (e) => {
     act("flip");
   } else if (run.back && run.response === undefined && !isRetry() && ["a", "g", "ArrowLeft", "ArrowRight"].includes(e.key))
     act(["a", "ArrowLeft"].includes(e.key) ? "again" : "good");
-});
-$("writing-dialog").addEventListener("close", () => {
-  $("writing-content").replaceChildren();
-  writingOpener?.focus({ preventScroll: true });
-  writingOpener = null;
 });
 let touch;
 document.addEventListener("touchstart", (e) => {
