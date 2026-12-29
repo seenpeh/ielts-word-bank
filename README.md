@@ -1,6 +1,6 @@
 # IELTS Writing practice
 
-A browser-based study tool for IELTS Academic Writing. The live site is published from the root of the `main` branch on GitHub Pages.
+A browser-based study tool for IELTS Academic Writing and Speaking. The live site is published from the root of the `main` branch on GitHub Pages.
 
 [Open the IELTS Writing practice site](https://seenpeh.github.io/ielts-word-bank/)
 
@@ -9,7 +9,8 @@ A browser-based study tool for IELTS Academic Writing. The live site is publishe
 - **Practice** — Start a guided session or use Custom practice to cover both tasks or focus on one criterion. Flashcards open with a mix of 24 new and previously studied cards when available. Due cards have priority within each criterion, and any remaining due cards follow the opening mix. Fill in one missing word or choose the matching English answer. Select **Continue** after checking to record the result. To rate your recall yourself, select **Show answer** or press Space away from the answer controls. Swipe left for **I don’t know** or right for **I know**. The arrow keys work too.
 - **Leitner review** — A missed card returns once at the end of the session for a retry. After seeing the answer on that retry, select **Continue**. The first result puts the card in Box 1 and makes it due the next day. A correct rating on a card reviewed early keeps its scheduled date. Cards shared across tasks have one review history.
 - **Daily plan** — Follow 19 sessions from December 21, 2026 through January 8, 2027. The Practice tab opens the session for your local date. Work at your own pace through the flashcards and Speaking practice. **Previous step** returns to the preceding activity, and **Redo review** restarts the flashcard deck. Open the calendar to catch up on missed sessions, revisit completed ones or check Leitner progress.
-- **Speaking questions** — The final daily step shows one topic from each of Parts 1, 2 and 3. Use **Copy** for a single question, **Copy all** for a topic or **Copy cue card** for the Part 2 prompt and its cue points. The set stays the same when you revisit a date. After the Writing plan ends, the questions rotate daily on the Practice tab.
+- **Speaking** — Browse every topic under Part 1 (Introduction and interview), Part 2 (Cue cards) or Part 3 (Discussion). Expand a topic to see its questions or cue card. Use **Copy** for a single question, **Copy all** for a topic or **Copy cue card** for a Part 2 prompt and its cue points.
+- **Daily Speaking questions** — The final daily step shows one topic from each part. The set stays the same when you revisit a date. After the Writing plan ends, the questions rotate daily on the Practice tab.
 - **Card removal** — Remove a card under **More details** during review or from the bank. Select **Show removed cards** in the bank and expand the card to restore it with its saved review history.
 
 The site has no build step. Open `index.html` in a browser. Review history, removed cards and session progress are stored locally in that browser. Speaking videos require an internet connection.

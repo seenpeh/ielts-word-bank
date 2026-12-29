@@ -350,31 +350,64 @@ const speakingRotation = SPEAKING_TOPICS.map((topics, part) => {
   });
 });
 
+function speakingCopyButton(text, label, description) {
+  return `<button type="button" data-copy-speaking="${escapeHTML(text)}" aria-label="${escapeHTML(description)}">${label}</button>`;
+}
+
+function speakingTopic({ title, questions, prompt, cues }, part, expandable = false) {
+  const heading = `Part ${part} · ${title}`;
+  const lines = questions
+    ? questions.map((question, i) => `${i + 1}. ${question}`)
+    : [prompt, "", "You should say:", ...cues.map((cue) => `- ${cue}`)];
+  const copy = speakingCopyButton(
+    [heading, "", ...lines].join("\n"),
+    questions ? "Copy all" : "Copy cue card",
+    `Copy ${questions ? "all questions" : "cue card"} for ${heading}`,
+  );
+  const content = questions
+    ? `<ol class="speaking-questions">${questions.map((question, i) =>
+        `<li><div class="row"><span>${escapeHTML(question)}</span>${speakingCopyButton(question, "Copy", `Copy question ${i + 1} for ${heading}`)}</div></li>`
+      ).join("")}</ol>`
+    : `<p class="speaking-prompt">${escapeHTML(prompt)}</p><p>You should say:</p>
+       <ul>${cues.map((cue) => `<li>${escapeHTML(cue)}</li>`).join("")}</ul>`;
+  if (expandable) {
+    return `<details class="speaking-part">
+      <summary>${escapeHTML(title)}</summary>
+      <div class="row speaking-copy">${copy}</div>
+      ${content}
+    </details>`;
+  }
+  return `<article class="speaking-part">
+    <div class="row"><h3>${escapeHTML(heading)}</h3>${copy}</div>
+    ${content}
+  </article>`;
+}
+
 function speakingPractice(date) {
   const dayNumber = (Date.parse(date) - Date.parse(PLAN_START)) / 86_400_000;
-  const copyButton = (text, label, description) =>
-    `<button type="button" data-copy-speaking="${escapeHTML(text)}" aria-label="${escapeHTML(description)}">${label}</button>`;
   const parts = speakingRotation.map((topics, part) => {
     const index = ((dayNumber % topics.length) + topics.length) % topics.length;
-    const { title, questions, prompt, cues } = topics[index];
-    const heading = `Part ${part + 1} · ${title}`;
-    const lines = questions
-      ? questions.map((question, i) => `${i + 1}. ${question}`)
-      : [prompt, "", "You should say:", ...cues.map((cue) => `- ${cue}`)];
-    const content = questions
-      ? `<ol class="speaking-questions">${questions.map((question, i) =>
-          `<li><div class="row"><span>${escapeHTML(question)}</span>${copyButton(question, "Copy", `Copy Part ${part + 1} question ${i + 1}`)}</div></li>`
-        ).join("")}</ol>`
-      : `<p class="speaking-prompt">${escapeHTML(prompt)}</p><p>You should say:</p>
-         <ul>${cues.map((cue) => `<li>${escapeHTML(cue)}</li>`).join("")}</ul>`;
-    return `<article class="speaking-part">
-      <div class="row"><h3>${escapeHTML(heading)}</h3>
-        ${copyButton([heading, "", ...lines].join("\n"), questions ? "Copy all" : "Copy cue card", `Copy all of Part ${part + 1}`)}
-      </div>
-      ${content}
-    </article>`;
+    return speakingTopic(topics[index], part + 1);
   });
   return `<section class="speaking-practice" aria-label="Speaking questions"><h2>Speaking questions</h2>${parts.join("")}</section>`;
+}
+
+function speakingLibrary() {
+  const partNames = ["Introduction and interview", "Cue cards", "Discussion"];
+  return `<section class="panel speaking-library" aria-labelledby="speaking-title">
+    <h1 id="speaking-title">Speaking</h1>
+    <nav class="speaking-links" aria-label="Jump to a Speaking part">
+      ${SPEAKING_TOPICS.map((_, index) => `<button type="button" data-speaking-jump="speaking-part-${index + 1}">Part ${index + 1}</button>`).join("")}
+    </nav>
+    ${SPEAKING_TOPICS.map((topics, index) => {
+      const part = index + 1;
+      return `<section class="speaking-group" aria-labelledby="speaking-part-${part}">
+        <h2 id="speaking-part-${part}" tabindex="-1">Part ${part} · ${partNames[index]}</h2>
+        <p>${topics.length} topics</p>
+        ${topics.map((topic) => speakingTopic(topic, part, true)).join("")}
+      </section>`;
+    }).join("")}
+  </section>`;
 }
 
 function bar(label, n, max) {
@@ -812,9 +845,11 @@ function render() {
   if (page === "finished") return finishPage();
   const bank = page === "bank";
   const cheat = page === "cheat-sheet";
-  const header = `<header><button type="button" class="brand" data-go="home" aria-label="IELTS Writing home"><span class="logo" aria-hidden="true">${icon("lexical", 24)}</span>IELTS Writing</button><nav class="main-nav" aria-label="Main navigation"><button data-go="home" aria-pressed="${!bank && !cheat}">Practice</button><button data-go="bank" aria-pressed="${bank}">Word Bank</button><button data-go="cheat-sheet" aria-pressed="${cheat}">Cheat Sheet</button></nav></header>`;
+  const speaking = page === "speaking";
+  const header = `<header><button type="button" class="brand" data-go="home" aria-label="IELTS Writing home"><span class="logo" aria-hidden="true">${icon("lexical", 24)}</span>IELTS Writing</button><nav class="main-nav" aria-label="Main navigation"><button data-go="home" aria-pressed="${!bank && !cheat && !speaking}">Practice</button><button data-go="bank" aria-pressed="${bank}">Word Bank</button><button data-go="cheat-sheet" aria-pressed="${cheat}">Cheat Sheet</button><button data-go="speaking" aria-pressed="${speaking}">Speaking</button></nav></header>`;
   if (page === "home") return header + home();
   if (cheat) return header + cheatSheet();
+  if (speaking) return header + speakingLibrary();
   const recap = () =>
     button("back-day", "‹ Back") + "<h2>" +
     formatDue(focus().date) +
@@ -840,7 +875,7 @@ function paint() {
 }
 function act(id, response) {
   const pick = page === "bank" ? picks.bank : picks.practice;
-  if (["home", "back-day", "back-custom", "bank", "cheat-sheet", "custom", "calendar", "recap"].includes(id)) {
+  if (["home", "back-day", "back-custom", "bank", "cheat-sheet", "speaking", "custom", "calendar", "recap"].includes(id)) {
     if (id === "home") dayOverride = null;
     if (id === "recap") dayOverride = viewedDay();
     if (id === "custom") {
@@ -936,6 +971,13 @@ async function copySpeaking(button) {
 }
 
 document.addEventListener("click", (event) => {
+  const jump = event.target.closest("[data-speaking-jump]");
+  if (jump) {
+    const heading = $(jump.dataset.speakingJump);
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView();
+    return;
+  }
   const topic = event.target.closest("[data-cheat-section]");
   if (topic) {
     cheatSection = topic.dataset.cheatSection;

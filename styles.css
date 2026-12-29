@@ -228,7 +228,7 @@ small {
 }
 .main-nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 18px;
@@ -257,7 +257,7 @@ small {
     content: "";
     position: absolute;
     inset: 4px auto 4px 4px;
-    width: calc((100% - 16px) / 3);
+    width: calc((100% - 20px) / 4);
     z-index: -1;
     border-radius: 14px;
     background: var(--selected);
@@ -272,6 +272,9 @@ small {
   }
   .main-nav:has([data-go="cheat-sheet"][aria-pressed="true"])::before {
     transform: translateX(calc(200% + 8px));
+  }
+  .main-nav:has([data-go="speaking"][aria-pressed="true"])::before {
+    transform: translateX(calc(300% + 12px));
   }
   .main-nav [aria-pressed="true"] {
     background: transparent;
@@ -458,6 +461,24 @@ p {
 }
 .speaking-practice {
   margin-top: 28px;
+}
+.speaking-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#stage .speaking-links button {
+  background: var(--control);
+  border: 1px solid var(--line);
+}
+.speaking-group {
+  margin-top: 28px;
+}
+.speaking-group h2 {
+  scroll-margin-top: 16px;
+}
+.speaking-part .speaking-copy {
+  justify-content: flex-end;
 }
 .panel > .speaking-practice:only-child {
   margin-top: 0;
@@ -781,6 +802,9 @@ body.reviewing #stage {
   }
   .main-nav {
     width: 100%;
+  }
+  #stage .main-nav button {
+    padding-inline: 4px;
   }
 }
 #stage:focus {
